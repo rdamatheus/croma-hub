@@ -25,6 +25,7 @@ function openForm(title, fields, action) {
   el('acao').textContent = title;
   el('campos').innerHTML = fields;
   el('aviso').textContent = '';
+  el('salvar').textContent = 'Confirmar';
   submit = action;
   el('modal').showModal();
 }
@@ -36,7 +37,7 @@ el('form').onsubmit = async event => {
   busy = true;
   el('cancelar').disabled = el('salvar').disabled = true;
   try {
-    await submit();
+    if (await submit() === false) return;
     el('modal').close();
     el('status').textContent = 'Registro salvo.';
   } catch (error) { el('aviso').textContent = error.message; }
@@ -61,6 +62,7 @@ async function changeOpening() {
   el('ficha').hidden = true;
   el('lista').replaceChildren();
   el('mais').hidden = true;
+  el('adicionar').disabled = !el('vaga').value;
   el('importar').disabled = !el('vaga').value;
   if (el('vaga').value) await loadList(true);
   else el('lista').textContent = 'Crie uma vaga para começar.';
@@ -109,7 +111,7 @@ async function loadList(reset) {
     }
     offset = start + rows.length;
     el('mais').hidden = offset >= result.count;
-    if (!offset) el('lista').textContent = etapa ? 'Nenhuma candidatura nesta etapa.' : 'Nenhuma candidatura importada.';
+    if (!offset) el('lista').textContent = etapa ? 'Nenhuma candidatura nesta etapa.' : 'Nenhuma candidatura nesta vaga.';
   } finally { if (request === requestNumber) el('mais').disabled = false; }
 }
 async function showCandidate(row) {
@@ -135,6 +137,68 @@ async function showCandidate(row) {
   el('ficha').hidden = false;
 }
 el('mais').onclick = () => loadList(false).catch(report);
+function chaveNome(nome) {
+  return nome.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+}
+
+async function conferirNomes(vaga, nome) {
+  const chave = chaveNome(nome);
+  const matches = [];
+  for (let start = 0; ; start += 100) {
+    const rows = checked(await candidates().select('id,nome,vaga,etapa').eq('vaga', vaga)
+      .order('id').range(start, start + 99));
+    matches.push(...rows.filter(row => chaveNome(row.nome) === chave));
+    if (rows.length < 100) return matches;
+  }
+}
+
+el('adicionar').onclick = () => {
+  const vaga = el('vaga').value;
+  if (!vaga) return;
+  const id = crypto.randomUUID();
+  let reviewed, saved;
+  openForm('Adicionar candidatura · ' + vaga,
+    '<label>Nome completo<input id="nomeIndividual" maxlength="180" required></label><div id="coincidencias"></div>',
+    async () => {
+      const input = el('nomeIndividual');
+      const nome = input.value.trim();
+      if (!nome) throw new Error('Informe o nome completo.');
+      input.readOnly = true;
+      if (!saved) {
+        const matches = await conferirNomes(vaga, nome);
+        const own = matches.find(row => row.id === id);
+        const signature = JSON.stringify(matches.map(row => row.id));
+        if (own) saved = own;
+        else if (signature !== reviewed) {
+          reviewed = signature;
+          const area = el('coincidencias');
+          area.replaceChildren();
+          for (const row of matches) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Abrir ficha · ' + row.nome + ' · ' + etapas[row.etapa];
+            button.onclick = () => {
+              if (busy) return;
+              el('modal').close();
+              showCandidate(row).catch(report);
+            };
+            area.append(button);
+          }
+          el('aviso').textContent = matches.length
+            ? 'Há fichas com este nome. Confira antes de cadastrar. Em caso de dúvida, cancele.'
+            : 'Nenhuma ficha com este nome foi encontrada nesta vaga.';
+          el('salvar').textContent = matches.length ? 'Confirmar que é outra pessoa e cadastrar' : 'Cadastrar';
+          return false;
+        } else {
+          saved = checked(await candidates().insert({id, nome, vaga}).select('id,nome,vaga,etapa').single());
+        }
+      }
+      el('filtro').value = '';
+      await loadList(true);
+      await showCandidate(saved);
+    });
+  el('salvar').textContent = 'Conferir nome';
+};
 el('importar').onclick = () => {
   const vaga = el('vaga').value;
   if (!vaga) return;
