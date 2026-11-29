@@ -1,0 +1,155 @@
+import {requireStaff} from '/js/interno-auth.js';
+import {supabase} from '/js/croma-supabase.js';
+
+const el = id => document.getElementById(id);
+const candidates = () => supabase.from('recruitment_candidates');
+const resumes = () => supabase.from('recruitment_resumes');
+const interviews = () => supabase.from('recruitment_interviews');
+let offset = 0, selected, submit, busy = false;
+function checked(result) {
+  if (result.error) throw new Error('Não foi possível confirmar a operação. Verifique o acesso e a conexão.');
+  return result.data;
+}
+function report(error) { el('status').textContent = error.message; }
+function openForm(title, fields, action) {
+  el('acao').textContent = title;
+  el('campos').innerHTML = fields;
+  el('aviso').textContent = '';
+  submit = action;
+  el('modal').showModal();
+}
+el('cancelar').onclick = () => el('modal').close();
+el('modal').oncancel = event => { if (busy) event.preventDefault(); };
+el('form').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  el('cancelar').disabled = el('salvar').disabled = true;
+  try {
+    await submit();
+    el('modal').close();
+    el('status').textContent = 'Registro salvo.';
+  } catch (error) { el('aviso').textContent = error.message; }
+  finally { busy = el('cancelar').disabled = el('salvar').disabled = false; }
+};
+async function loadList(reset) {
+  el('mais').disabled = true;
+  try {
+    const start = reset ? 0 : offset;
+    const rows = checked(await candidates().select('id,nome,vaga').order('created_at').order('id').range(start,start+49));
+    if (reset) el('lista').replaceChildren();
+    for (const row of rows) {
+      const button = document.createElement('button');
+      button.textContent = row.nome + ' · ' + row.vaga;
+      button.onclick = () => showCandidate(row).catch(report);
+      const li = document.createElement('li');
+      li.append(button); el('lista').append(li);
+    }
+    offset = start + rows.length;
+    el('mais').hidden = rows.length < 50;
+    if (!offset) el('lista').textContent = 'Nenhuma candidatura importada.';
+  } finally { el('mais').disabled = false; }
+}
+async function showCandidate(row) {
+  selected = row;
+  el('ficha').hidden = true;
+  const [doc, notes] = await Promise.all([
+    resumes().select('candidate_id').eq('candidate_id',row.id).maybeSingle(),
+    interviews().select('created_at,observacao').eq('candidate_id',row.id).order('created_at',{ascending:false})
+  ]);
+  const hasResume = !!checked(doc);
+  const history = checked(notes);
+  if (selected !== row) return;
+  el('titulo').textContent = row.nome + ' · ' + row.vaga;
+  el('anexar').hidden = hasResume; el('baixar').hidden = !hasResume;
+  el('historico').replaceChildren();
+  for (const item of history) {
+    const li = document.createElement('li');
+    li.textContent = new Date(item.created_at).toLocaleString('pt-BR') + ' — ' + item.observacao;
+    el('historico').append(li);
+  }
+  if (!history.length) el('historico').textContent = 'Nenhuma entrevista registrada.';
+  el('ficha').hidden = false;
+}
+el('mais').onclick = () => loadList(false).catch(report);
+el('importar').onclick = () => {
+  let imported = false, previousFile, previousRole, ids;
+  openForm('Importar candidaturas','<label>Vaga<select id="vaga"><option>Designer</option><option>Vendedora/Atendente</option></select></label><label>Planilha Excel (.xlsx), até 2 MB<input id="arquivo" type="file" accept=".xlsx" required></label><p>Use a aba Candidatos (ou a primeira aba) com a coluna Nome, Nome completo ou Candidata. Confira se todas as linhas pertencem à vaga selecionada. Somente o nome será importado. Até 250 linhas por arquivo.</p>', async () => {
+    if (!imported) {
+      const file = el('arquivo').files[0];
+      if (file.size > 2097152) throw new Error('Selecione uma planilha de até 2 MB.');
+      let rows;
+      try {
+        const sheets = await window.readXlsxFile(file,{getSheets:true});
+        const selectedSheet = sheets.find(sheet => sheet.name === 'Candidatos');
+        rows = await window.readXlsxFile(file,{sheet:selectedSheet?.name || 1});
+      } catch { throw new Error('Não foi possível ler a planilha XLSX.'); }
+      const [header,...lines] = rows;
+      const index = header?.findIndex(v => ['nome','nome completo','candidata','candidato'].includes(String(v).trim().toLowerCase().replaceAll('_',' ')));
+      if (!(index >= 0) || !lines.length || lines.length > 250) throw new Error('Confira o cabeçalho e a quantidade de linhas.');
+      if (file !== previousFile || previousRole !== el('vaga').value) {
+        ids = lines.map(() => crypto.randomUUID());
+        previousFile = file; previousRole = el('vaga').value;
+      }
+      const data = lines.map((line,i) => {
+        const nome = line[index];
+        if (typeof nome !== 'string' || !nome.trim() || nome.trim().length > 180) throw new Error('Confira o nome na linha ' + (i+2) + '.');
+        return {id:ids[i],nome:nome.trim(),vaga:el('vaga').value};
+      });
+      const result = await candidates().insert(data);
+      if (result.error?.code === '23505') {
+        const prior = checked(await candidates().select('id').in('id',ids));
+        if (prior.length !== ids.length) checked(result);
+      } else { checked(result); }
+      imported = true;
+    }
+    await loadList(true);
+  });
+};
+el('registrar').onclick = () => {
+  const row = selected, id = crypto.randomUUID();
+  let saved = false;
+  openForm('Registrar entrevista','<label>Observações da entrevista<textarea id="nota" maxlength="4000" required></textarea></label>',async () => {
+    const observacao = el('nota').value.trim();
+    if (!observacao) throw new Error('Preencha as observações.');
+    if (!saved) { checked(await interviews().insert({id,candidate_id:row.id,observacao})); saved = true; }
+    await showCandidate(row);
+  });
+};
+el('anexar').onclick = () => {
+  const row = selected;
+  let saved = false;
+  openForm('Anexar currículo','<label>Currículo em PDF, até 5 MB<input id="arquivo" type="file" accept="application/pdf" required></label>',async () => {
+    if (!saved) {
+      const file = el('arquivo').files[0];
+      if (file.size > 5242880 || await file.slice(0,5).text() !== '%PDF-') throw new Error('Selecione um PDF de até 5 MB.');
+      const reader = new FileReader();
+      const pdf = await new Promise((resolve,reject) => {
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('Falha ao ler o arquivo.'));
+        reader.readAsDataURL(file);
+      });
+      checked(await resumes().insert({candidate_id:row.id,pdf})); saved = true;
+    }
+    await showCandidate(row);
+  });
+};
+el('baixar').onclick = async () => {
+  try {
+    const row = selected;
+    const data = checked(await resumes().select('pdf').eq('candidate_id',row.id).single());
+    if (selected !== row) return;
+    const bytes = Uint8Array.from(atob(data.pdf),c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'curriculo.pdf'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  } catch (error) { report(error); }
+};
+try {
+  const session = await requireStaff({roles:['owner'],redirect:false});
+  if (session) {
+    await loadList(true);
+    el('area').hidden = false; el('status').textContent = '';
+  } else { el('status').textContent = 'Acesso restrito ao proprietário. Entre pelo painel interno.'; }
+} catch (error) { report(error); }
