@@ -32,11 +32,51 @@ el('form').onsubmit = async event => {
   } catch (error) { el('aviso').textContent = error.message; }
   finally { busy = el('cancelar').disabled = el('salvar').disabled = false; }
 };
+async function loadOpenings(preferred) {
+  const options = [];
+  for (let start = 0; ; start += 100) {
+    const rows = checked(await supabase.from('recruitment_openings').select('titulo').order('titulo').range(start,start+99));
+    options.push(...rows.map(row => new Option(row.titulo,row.titulo)));
+    if (rows.length < 100) break;
+  }
+  el('vaga').replaceChildren(...options);
+  if (preferred) el('vaga').value = preferred;
+  await changeOpening();
+}
+async function changeOpening() {
+  selected = null;
+  el('ficha').hidden = true;
+  el('lista').replaceChildren();
+  el('mais').hidden = true;
+  el('importar').disabled = !el('vaga').value;
+  if (el('vaga').value) await loadList(true);
+  else el('lista').textContent = 'Crie uma vaga para começar.';
+}
+el('vaga').onchange = () => changeOpening().catch(report);
+el('nova').onclick = () => {
+  let saved = false;
+  openForm('Nova vaga','<label>Título da vaga<input id="novoTitulo" required maxlength="120"></label>',async () => {
+    const titulo = el('novoTitulo').value.trim();
+    if (!titulo) throw new Error('Informe o título da vaga.');
+    if (!saved) {
+      const result = await supabase.from('recruitment_openings').insert({titulo});
+      if (result.error?.code === '23505') throw new Error('Essa vaga já existe. Selecione-a na lista.');
+      checked(result);
+      saved = true;
+      el('novoTitulo').readOnly = true;
+    }
+    await loadOpenings(titulo);
+  });
+};
+let requestNumber = 0;
 async function loadList(reset) {
+  const request = ++requestNumber;
+  const vaga = el('vaga').value;
   el('mais').disabled = true;
   try {
     const start = reset ? 0 : offset;
-    const rows = checked(await candidates().select('id,nome,vaga').order('created_at').order('id').range(start,start+49));
+    const rows = checked(await candidates().select('id,nome,vaga').eq('vaga',vaga).order('created_at').order('id').range(start,start+49));
+    if (request !== requestNumber || vaga !== el('vaga').value) return;
     if (reset) el('lista').replaceChildren();
     for (const row of rows) {
       const button = document.createElement('button');
@@ -48,7 +88,7 @@ async function loadList(reset) {
     offset = start + rows.length;
     el('mais').hidden = rows.length < 50;
     if (!offset) el('lista').textContent = 'Nenhuma candidatura importada.';
-  } finally { el('mais').disabled = false; }
+  } finally { if (request === requestNumber) el('mais').disabled = false; }
 }
 async function showCandidate(row) {
   selected = row;
@@ -73,8 +113,10 @@ async function showCandidate(row) {
 }
 el('mais').onclick = () => loadList(false).catch(report);
 el('importar').onclick = () => {
-  let imported = false, previousFile, previousRole, ids;
-  openForm('Importar candidaturas','<label>Vaga<select id="vaga"><option>Designer</option><option>Vendedora/Atendente</option></select></label><label>Planilha Excel (.xlsx), até 2 MB<input id="arquivo" type="file" accept=".xlsx" required></label><p>Use a aba Candidatos (ou a primeira aba) com a coluna Nome, Nome completo ou Candidata. Confira se todas as linhas pertencem à vaga selecionada. Somente o nome será importado. Até 250 linhas por arquivo.</p>', async () => {
+  const vaga = el('vaga').value;
+  if (!vaga) return;
+  let imported = false, previousFile, ids;
+  openForm('Importar para ' + vaga,'<label>Planilha Excel (.xlsx), até 2 MB<input id="arquivo" type="file" accept=".xlsx" required></label><p>Use a aba Candidatos (ou a primeira aba) com a coluna Nome, Nome completo ou Candidata. Confira se todas as linhas pertencem à vaga selecionada. Somente o nome será importado. Até 250 linhas por arquivo.</p>', async () => {
     if (!imported) {
       const file = el('arquivo').files[0];
       if (file.size > 2097152) throw new Error('Selecione uma planilha de até 2 MB.');
@@ -87,14 +129,14 @@ el('importar').onclick = () => {
       const [header,...lines] = rows;
       const index = header?.findIndex(v => ['nome','nome completo','candidata','candidato'].includes(String(v).trim().toLowerCase().replaceAll('_',' ')));
       if (!(index >= 0) || !lines.length || lines.length > 250) throw new Error('Confira o cabeçalho e a quantidade de linhas.');
-      if (file !== previousFile || previousRole !== el('vaga').value) {
+      if (file !== previousFile) {
         ids = lines.map(() => crypto.randomUUID());
-        previousFile = file; previousRole = el('vaga').value;
+        previousFile = file;
       }
       const data = lines.map((line,i) => {
         const nome = line[index];
         if (typeof nome !== 'string' || !nome.trim() || nome.trim().length > 180) throw new Error('Confira o nome na linha ' + (i+2) + '.');
-        return {id:ids[i],nome:nome.trim(),vaga:el('vaga').value};
+        return {id:ids[i],nome:nome.trim(),vaga};
       });
       const result = await candidates().insert(data);
       if (result.error?.code === '23505') {
@@ -149,7 +191,7 @@ el('baixar').onclick = async () => {
 try {
   const session = await requireStaff({roles:['owner'],redirect:false});
   if (session) {
-    await loadList(true);
+    await loadOpenings();
     el('area').hidden = false; el('status').textContent = '';
   } else { el('status').textContent = 'Acesso restrito ao proprietário. Entre pelo painel interno.'; }
 } catch (error) { report(error); }
