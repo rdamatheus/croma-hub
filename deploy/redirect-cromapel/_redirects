@@ -1,0 +1,4 @@
+# Redirecionamento permanente do dominio antigo para o Croma Hub.
+# Publicar somente em um site de redirecionamento separado, nunca no GitHub Pages principal.
+/ https://croma.app.br/ 301!
+/* https://croma.app.br/:splat 301!
