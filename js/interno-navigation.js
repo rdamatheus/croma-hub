@@ -67,6 +67,7 @@ export const INTERNAL_GROUPS=[
     {key:'rotinas',label:'Centro operacional',href:'/interno/rotinas/',description:'Tarefas, calendário, rotinas e acompanhamento do trabalho.',icon:ICONS.rotinas},
     {key:'operacao',label:'Rotina operacional',href:'/interno/operacao/',description:'Checklist de abertura, atendimento, cobertura e fechamento.',icon:ICONS.operacao},
     {key:'integracao-equipe',label:'Integração da equipe',href:'/interno/integracao/',description:'Onboarding e checklist do primeiro dia de funcionários.',icon:ICONS.equipe},
+    {key:'recrutamento',label:'Recrutamento',href:'/interno/recrutamento/',description:'Importação de candidaturas e registro de entrevistas.',icon:ICONS.contatos,roles:OWNER_ROLE},
     {key:'treinamento',label:'Treinamento',href:'/interno/treinamento/',description:'Materiais e rotinas de capacitação da equipe.',icon:ICONS.treinamento},
     {key:'formularios',label:'Formulários',href:'/interno/formularios/',description:'Formulários internos de apoio à operação.',icon:ICONS.formularios},
     {key:'marketing',label:'Marketing',href:'/interno/marketing/',description:'Conteúdo, calendário editorial e comunicação.',icon:ICONS.marketing},
