@@ -5,6 +5,16 @@ const el = id => document.getElementById(id);
 const candidates = () => supabase.from('recruitment_candidates');
 const resumes = () => supabase.from('recruitment_resumes');
 const interviews = () => supabase.from('recruitment_interviews');
+const etapas = {
+  pendente: 'Etapa não informada',
+  nao_selecionada: 'Não selecionada',
+  pre_selecionada: 'Pré-selecionada',
+  selecionada: 'Selecionada'
+};
+function opcoesDeEtapa() {
+  return Object.entries(etapas).map(([valor, nome]) => new Option(nome, valor));
+}
+el('filtro').replaceChildren(new Option('Todas as etapas',''), ...opcoesDeEtapa());
 let offset = 0, selected, submit, busy = false;
 function checked(result) {
   if (result.error) throw new Error('Não foi possível confirmar a operação. Verifique o acesso e a conexão.');
@@ -44,7 +54,10 @@ async function loadOpenings(preferred) {
   await changeOpening();
 }
 async function changeOpening() {
+  ++requestNumber;
   selected = null;
+  el('quantidade').textContent = '';
+  el('filtro').disabled = !el('vaga').value;
   el('ficha').hidden = true;
   el('lista').replaceChildren();
   el('mais').hidden = true;
@@ -52,7 +65,11 @@ async function changeOpening() {
   if (el('vaga').value) await loadList(true);
   else el('lista').textContent = 'Crie uma vaga para começar.';
 }
-el('vaga').onchange = () => changeOpening().catch(report);
+el('vaga').onchange = () => {
+  el('filtro').value = '';
+  changeOpening().catch(report);
+};
+el('filtro').onchange = () => changeOpening().catch(report);
 el('nova').onclick = () => {
   let saved = false;
   openForm('Nova vaga','<label>Título da vaga<input id="novoTitulo" required maxlength="120"></label>',async () => {
@@ -75,19 +92,24 @@ async function loadList(reset) {
   el('mais').disabled = true;
   try {
     const start = reset ? 0 : offset;
-    const rows = checked(await candidates().select('id,nome,vaga').eq('vaga',vaga).order('created_at').order('id').range(start,start+49));
+    let query = candidates().select('id,nome,vaga,etapa',{count:'exact'}).eq('vaga',vaga);
+    const etapa = el('filtro').value;
+    if (etapa) query = query.eq('etapa',etapa);
+    const result = await query.order('created_at').order('id').range(start,start+49);
+    const rows = checked(result);
     if (request !== requestNumber || vaga !== el('vaga').value) return;
+    el('quantidade').textContent = 'Candidaturas nesta visualização: ' + result.count;
     if (reset) el('lista').replaceChildren();
     for (const row of rows) {
       const button = document.createElement('button');
-      button.textContent = row.nome + ' · ' + row.vaga;
+      button.textContent = row.nome + ' · ' + etapas[row.etapa];
       button.onclick = () => showCandidate(row).catch(report);
       const li = document.createElement('li');
       li.append(button); el('lista').append(li);
     }
     offset = start + rows.length;
-    el('mais').hidden = rows.length < 50;
-    if (!offset) el('lista').textContent = 'Nenhuma candidatura importada.';
+    el('mais').hidden = offset >= result.count;
+    if (!offset) el('lista').textContent = etapa ? 'Nenhuma candidatura nesta etapa.' : 'Nenhuma candidatura importada.';
   } finally { if (request === requestNumber) el('mais').disabled = false; }
 }
 async function showCandidate(row) {
@@ -101,6 +123,7 @@ async function showCandidate(row) {
   const history = checked(notes);
   if (selected !== row) return;
   el('titulo').textContent = row.nome + ' · ' + row.vaga;
+  el('etapaAtual').textContent = 'Etapa: ' + etapas[row.etapa];
   el('anexar').hidden = hasResume; el('baixar').hidden = !hasResume;
   el('historico').replaceChildren();
   for (const item of history) {
@@ -147,6 +170,23 @@ el('importar').onclick = () => {
     }
     await loadList(true);
   });
+};
+el('alterarEtapa').onclick = () => {
+  const row = selected;
+  let saved = false;
+  openForm('Alterar etapa', '<label>Etapa da candidatura<select id="novaEtapa"></select></label>', async () => {
+    const etapa = el('novaEtapa').value;
+    if (!saved && etapa !== row.etapa) {
+      const result = await candidates().update({etapa}).eq('vaga',row.vaga)
+        .eq('id',row.id).eq('etapa',row.etapa).select('id').maybeSingle();
+      if (!checked(result)) throw new Error('A ficha mudou. Cancele e atualize a página para conferir a etapa.');
+      saved = true;
+      el('novaEtapa').disabled = true;
+    }
+    await changeOpening();
+  });
+  el('novaEtapa').replaceChildren(...opcoesDeEtapa());
+  el('novaEtapa').value = row.etapa;
 };
 el('registrar').onclick = () => {
   const row = selected, id = crypto.randomUUID();
