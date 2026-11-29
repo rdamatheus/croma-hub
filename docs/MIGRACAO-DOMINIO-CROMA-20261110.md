@@ -31,3 +31,10 @@
 - GitHub Pages: https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site
 - GitHub: https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/troubleshooting-custom-domains-and-github-pages
 - Registro.br: https://registro.br/ajuda/gerenciamento-de-conta
+
+## Atualização em 29/11/2026 — preparação sem virada
+- Print do Registro.br de `croma.app.br`: quatro registros A oficiais do GitHub Pages e `www` CNAME para `rdamatheus.github.io` cadastrados. A resolução HTTPS do domínio novo **não foi validada**.
+- `https://www.cromapel.com.br/` foi lido com conteúdo da Croma em consulta pública; não houve mudança no `CNAME` de produção (`main`).
+- Preparado em `deploy/redirect-cromapel/` um redirecionador HTTP 301 externo, compatível com o recurso `_redirects` do Netlify. **É apenas código preparatório:** o provedor externo ainda não está conectado, os domínios antigos não estão associados e o DNS deles não foi modificado.
+- DNS de `cromapel.com.br` permanece no Registro.br por escolha expressa do usuário. Cloudflare não deve ser utilizado como hospedagem nem como DNS do site. Atenção: o Email Routing do Cloudflare oficialmente requer Cloudflare DNS; validar se o encaminhamento ao Gmail está funcional antes da virada, e se preciso planejar solução alternativa **separada**, mediante aprovação.
+- Trava de publicação: não fazer merge na PR #106 até o provedor de redirecionamento HTTPS estar disponível e testado, haver plano de rollback, teste de autenticação e verificação do e-mail.
