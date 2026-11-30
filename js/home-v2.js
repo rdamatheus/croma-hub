@@ -118,6 +118,43 @@ async function renderActiveBanner(){
   applyBannerBackground();
 }
 
+function publicPromotionUrl(value){
+  if(typeof value!=='string'||!value.trim())return null;
+  try{
+    const url=new URL(value,location.origin);
+    return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;
+  }catch{return null}
+}
+function sameHomeHero(row,hero){
+  if(!hero)return false;
+  const clean=value=>String(value??'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const sameTitle=clean(row.title)!==''&&clean(row.title)===clean(hero.title);
+  const images=[hero.image_desktop_url,hero.image_mobile_url].filter(Boolean).map(publicPromotionUrl).filter(Boolean);
+  return row.id===hero.id||sameTitle||[row.image_desktop_url,row.image_mobile_url].map(publicPromotionUrl).some(url=>url&&images.includes(url));
+}
+async function renderOtherCampaigns(){
+  const root=document.querySelector('#home2OtherCampaigns');
+  if(!root)return;
+  const {data,error}=await supabase.from('site_banners').select('id,placement,title,subtitle,image_desktop_url,image_mobile_url,cta_label,target_url,active,starts_at,ends_at').eq('placement','home_promo').eq('active',true).order('display_order').limit(16);
+  if(error){console.warn('home_promotions_error',error);return}
+  const seen=new Set();
+  const cards=[];
+  for(const row of data||[]){
+    if(row.placement!=='home_promo'||[row.starts_at,row.ends_at].some(value=>value&&!Number.isFinite(Date.parse(value)))||!bannerIsCurrent(row)||!row.title?.trim()||sameHomeHero(row,activeBanner)||seen.has(row.id))continue;
+    const target=publicPromotionUrl(row.target_url);
+    if(!target)continue;
+    seen.add(row.id);
+    const desktop=publicPromotionUrl(row.image_desktop_url)||publicPromotionUrl(row.image_mobile_url);
+    const mobile=publicPromotionUrl(row.image_mobile_url);
+    cards.push(`<article class="home2-other-campaign">${desktop?`<picture>${mobile?`<source media="(max-width: 620px)" srcset="${esc(mobile)}">`:''}<img src="${esc(desktop)}" loading="lazy" decoding="async" alt=""></picture>`:''}
+    <div class="home2-other-copy"><h3>${esc(row.title)}</h3>${row.subtitle?`<p>${esc(row.subtitle)}</p>`:''}<a href="${esc(target)}">${esc(row.cta_label||'Ver campanha')}</a></div></article>`);
+    if(cards.length>=8)break;
+  }
+  if(!cards.length)return;
+  root.classList.add('home2-other-active');
+  root.innerHTML=cards.join('');
+}
+
 function renderAreas(areas){
   const root=document.querySelector('#home2Areas');
   if(!root)return;
@@ -173,6 +210,7 @@ async function renderPortfolio(){
 
 async function init(){
   await renderActiveBanner();
+  const promotions=renderOtherCampaigns();
   const areas=await loadCommercialAreas();
   renderAreas(areas);
   const loaded=await Promise.allSettled(areas.map(area=>loadCommercialArea(area.slug,{itemLimit:60})));
@@ -180,7 +218,7 @@ async function init(){
   loaded.filter(result=>result.status==='rejected').forEach(result=>console.warn('home_area_error',result.reason));
   activeAreaSlug=areaData[0]?.slug||activeAreaSlug;
   renderTabs();renderHighlights();renderFamilies();
-  await renderPortfolio();
+  await Promise.all([promotions,renderPortfolio()]);
 }
 
 addEventListener('resize',()=>{if(activeBanner)applyBannerBackground()});
