@@ -25,3 +25,9 @@ No Registro.br, zona de `croma.app.br`: A raiz apontada a `185.199.108.153`, `18
 
 ## Observação
 A alteração do `CNAME` está comprovada no repositório, mas **não equivale à confirmação de publicação do novo domínio**. Não declarar migração concluída sem testes end-to-end.
+
+## Registro operacional do próprio projeto no banco
+- Diagnóstico de leitura: em `public.managed_projects`, apenas o projeto com `slug='croma-hub'` mantém os campos `site_url='https://www.cromapel.com.br/'` e `admin_url='https://www.cromapel.com.br/interno/'`.
+- A migration `20261130003000_croma_hub_canonical_domain.sql` corrige somente os dois campos para `https://croma.app.br/` e `https://croma.app.br/interno/`. Preserva projetos Liberty, LUFF, Personal OS, usuários, histórico, cadastros e e-mails.
+- Executar após validação da PR e verificar as URLs com nova leitura de `managed_projects`; antes disso, status é **preparada**.
+- **Reversão restrita:** restaurar os dois campos para as URLs anteriores, se o sistema voltar temporariamente ao domínio antigo. Não fazer reversão automática de histórico.
