@@ -14,6 +14,15 @@
 .approved-art-link,.approved-art-link picture,.approved-art-link img{display:block;width:100%;height:auto}
 .approved-art-search{padding:0 0 24px}.approved-art-search .home2-search{margin:20px auto 0}
 .campaign-accessible-title{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.home2-campaign-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch}
+.home2-campaign-grid .home2-empty{grid-column:1/-1}
+.home2-live-campaign{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--h-line);border-radius:22px;background:#fff}
+.home2-live-campaign picture,.home2-live-campaign img{display:block;width:100%}
+.home2-live-campaign img{height:auto;background:var(--h-soft)}
+.home2-live-campaign-copy{padding:clamp(16px,3vw,24px)}
+.home2-live-campaign-copy h3{margin:0 0 6px;font-size:clamp(1.2rem,3vw,1.55rem)}
+.home2-live-campaign-copy p{margin:0 0 12px;line-height:1.5;color:var(--h-muted)}
+.home2-live-campaign-copy a{display:inline-flex;align-items:center;min-height:44px;color:var(--h-blue);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 </style></head>
 <body>
   <header class="site-header"></header>
@@ -48,6 +57,16 @@
       </div>
     </section>
 
+    <section class="home2-section soft" id="promocoes" aria-labelledby="home2CampaignTitle">
+      <div class="home2-shell">
+        <div class="home2-head"><div><span class="home2-eyebrow">Campanhas</span><h2 id="home2CampaignTitle">Campanhas da Croma</h2></div><p>Confira as campanhas no ar e encontre materiais, serviços e ideias para o seu projeto.</p></div>
+        <div class="home2-promo-grid home2-campaign-grid" id="home2Campaigns" aria-live="polite">
+          <p class="home2-empty">Carregando campanhas…</p>
+        </div>
+        <noscript><p>Explore as soluções de <a href="/comunicacao-marketing/">Comunicação &amp; Marketing</a> ou de <a href="/papelaria-presentes-eletronicos/">Papelaria, Presentes &amp; Eletrônicos</a>.</p></noscript>
+      </div>
+    </section>
+
     <section class="home2-section" id="areas">
       <div class="home2-shell">
         <div class="home2-head"><div><span class="home2-eyebrow">Escolha uma área</span><h2>Duas portas para todo o catálogo.</h2></div><p>Comunicação & Marketing reúne gráfica, comunicação visual e digital. Papelaria, Presentes & Eletrônicos concentra a experiência de varejo e compra direta.</p></div>
@@ -67,16 +86,6 @@
       <div class="home2-shell">
         <div class="home2-head"><div><span class="home2-eyebrow">Famílias e categorias</span><h2>Continue explorando sem perder nenhuma opção.</h2></div><p>Explore as categorias e encontre o produto ou serviço que você precisa.</p></div>
         <div class="home2-family-grid" id="home2Families"><div class="home2-empty">Carregando famílias...</div></div>
-      </div>
-    </section>
-
-    <section class="home2-section soft" id="promocoes">
-      <div class="home2-shell">
-        <div class="home2-head"><div><span class="home2-eyebrow">Campanhas</span><h2>Promoções, temas e oportunidades em destaque.</h2></div><p>Conheça soluções para divulgar sua marca, organizar seu trabalho e presentear.</p></div>
-        <div class="home2-promo-grid">
-          <article class="home2-promo-card"><span class="home2-eyebrow">Vitrine Croma</span><h3>Sua marca em cartões, adesivos e impressos.</h3><p>Escolha o material ideal para apresentar sua empresa e peça um orçamento personalizado.</p></article>
-          <article class="home2-promo-card secondary"><span class="home2-eyebrow">Conteúdo comercial</span><h3>Ideias para trabalhar, estudar e presentear.</h3><p>Encontre papelaria, presentes e eletrônicos para diferentes momentos.</p></article>
-        </div>
       </div>
     </section>
 
@@ -103,6 +112,6 @@
   </footer>
 
   <script src="/js/service-header.js?v=20260929-1" defer></script>
-  <script type="module" src="/js/home-v2.js?v=20261014-s100"></script>
+  <script type="module" src="/js/home-v2.js?v=20261130-campanhas"></script>
 </body>
 </html>
