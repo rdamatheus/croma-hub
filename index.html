@@ -14,6 +14,14 @@
 .approved-art-link,.approved-art-link picture,.approved-art-link img{display:block;width:100%;height:auto}
 .approved-art-search{padding:0 0 24px}.approved-art-search .home2-search{margin:20px auto 0}
 .campaign-accessible-title{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.home2-other-active{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.home2-other-campaign{overflow:hidden;border:1px solid var(--h-line);border-radius:24px;background:#fff}
+.home2-other-campaign picture,.home2-other-campaign img{display:block;width:100%}
+.home2-other-campaign img{height:auto}
+.home2-other-copy{padding:20px}
+.home2-other-copy h3{margin:0 0 8px}
+.home2-other-copy p{margin:0 0 12px;line-height:1.5}
+.home2-other-copy a{display:inline-flex;min-height:44px;align-items:center;color:var(--h-blue);font-weight:800;text-decoration:underline}
 </style></head>
 <body>
   <header class="site-header"></header>
@@ -73,7 +81,7 @@
     <section class="home2-section soft" id="promocoes">
       <div class="home2-shell">
         <div class="home2-head"><div><span class="home2-eyebrow">Campanhas</span><h2>Promoções, temas e oportunidades em destaque.</h2></div><p>Conheça soluções para divulgar sua marca, organizar seu trabalho e presentear.</p></div>
-        <div class="home2-promo-grid">
+        <div class="home2-promo-grid" id="home2OtherCampaigns">
           <article class="home2-promo-card"><span class="home2-eyebrow">Vitrine Croma</span><h3>Sua marca em cartões, adesivos e impressos.</h3><p>Escolha o material ideal para apresentar sua empresa e peça um orçamento personalizado.</p></article>
           <article class="home2-promo-card secondary"><span class="home2-eyebrow">Conteúdo comercial</span><h3>Ideias para trabalhar, estudar e presentear.</h3><p>Encontre papelaria, presentes e eletrônicos para diferentes momentos.</p></article>
         </div>
@@ -103,6 +111,6 @@
   </footer>
 
   <script src="/js/service-header.js?v=20260929-1" defer></script>
-  <script type="module" src="/js/home-v2.js?v=20261014-s100"></script>
+  <script type="module" src="/js/home-v2.js?v=20261130-outras-campanhas"></script>
 </body>
 </html>
