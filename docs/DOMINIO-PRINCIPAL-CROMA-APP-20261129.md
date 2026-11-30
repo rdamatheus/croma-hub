@@ -67,3 +67,23 @@ Código em revisão; cada deploy precisa de validação em produção. Autentica
 - O receptor `js/whatsapp-lab.js` conserva validação estrita do remetente `https://web.whatsapp.com`. Nenhum histórico, anexo ou função do WhatsApp foi alterado.
 - Atualizados os marcadores de versão nos recursos do painel para evitar cache de código antigo; código/botão `Copiar código` e favorito tipo bookmarklet já salvo pelo usuário **precisam ser copiados novamente** após publicação.
 - Validação: sintaxe do exportador, testes de origem e transferência, publicação do GitHub Pages e teste manual com conversa fictícia, sem dados reais e sem duplicação de clientes.
+
+## Status de execução verificado — final de 29/11/2026
+
+### Implementações e verificações concluídas
+1. **Banco:** PR #130 integrada (commit `2e6994607bf1fc3ee989060f2fb1e46eacbbb2f7`), migration Supabase `20261130001850_croma_hub_canonical_domain_20261129` retornou sucesso; consulta posterior confirmou `managed_projects.croma-hub.site_url=https://croma.app.br/` e `admin_url=https://croma.app.br/interno/`. Histórico mantido.
+2. **Integrações versionadas:** PR #129 integrada (commit `6da4b955ddba7e639180131a26bd250572fe82bf`); testes CORS, testes Pix e portaria passaram. Das 20 funções com referência de origem antiga, **17 foram implantadas no Supabase**, com comparação exata do código e `verify_jwt` preservado, status `ACTIVE` confirmado após cada deploy.
+3. **Auth frontend:** PR #128 integrada (commit `69ce9d773c9cda5a86fe78c8a45651b85db0d2c5`), testes Auth e portaria passaram e GitHub Pages publicou com sucesso. O código envia callbacks ao novo domínio, mas o fluxo real ainda não foi homologado.
+4. **WhatsApp:** PR #131 integrada (commit `df6998e6b29bcf990a247528f0ea6761a41164c5`); testes de sintaxe e origem, portaria e publicação do GitHub Pages passaram. Favorito/exportador previamente copiado precisa ser renovado e testado manualmente.
+5. **Outros ativos:** varredura por domínios nos 245 arquivos JS/HTML/CSS/JSON/workflows pesquisados (fora das funções Edge) identificou referências operacionais antigas apenas no exportador WhatsApp, corrigido. Contagens em campos de URL/imagem de catálogo, banners, portfólio e metadados de produtos consultados no Supabase não localizaram referências `cromapel.com.br`.
+
+### Pendências e limites — não chamar migração integral de concluída
+- **Supabase Auth — bloqueio crítico:** conferir `Authentication → URL Configuration`, ajustar `Site URL=https://croma.app.br` e autorizar `https://croma.app.br/conta/**`; conferir Email Templates e realizar recuperação de senha real de uma conta própria/autorizada. O conector Supabase atual não permite ler ou atualizar essas configurações. É necessária participação do responsável no painel.
+- **3 funções não implantadas:** `mercado-pago-card`, `croma-media-import`, `bling-order-repair`. O código foi integrado no GitHub, mas o acionamento de implantação via ferramenta foi bloqueado por controle de segurança. **O serviço em produção permanece na versão anterior.** Não contornar o bloqueio; requer implantação autorizada por meio disponível e conferência posterior.
+- **Ambiente externo Bling:** variável `CROMA_SITE_URL` do Supabase (caso configurada) pode sobrepor fallback atualizado da função e precisa ser conferida sem expor segredos. `BLING_REDIRECT_URI` segue o callback da Edge Function Supabase, não deve ser trocada para a home.
+- **Homologação:** testes de execução completos de login, recuperação, cadastro, Bling, pagamentos, emissão NFS-e, WhatsApp e carrinho dependem de sessão autorizada, credenciais e dados de teste; não simular pagamentos nem gerar pedidos reais. Verificou-se código, CI, deploy e leitura de versões, **não ponta a ponta**.
+- **E-mail corporativo:** endereços `@cromapel.com.br`, MX/SPF/DKIM/Cloudflare e DNS do domínio antigo não foram modificados nesta migração. O encaminhamento e as falhas anteriores requerem verificação separada.
+- **Diário interno do Projeto Vivo:** tentativa de registrar diretamente em `public.project_journal` foi rejeitada, pois `created_by` é obrigatório e não havia sessão de autoria autenticada disponível. Não atribuir ações falsamente a um usuário. Este registro versionado é a evidência transitória até poder acrescentar o evento via painel autenticado.
+
+### Próximo passo prioritário
+Conferir o painel Supabase Auth com o responsável, ajustar Site URL/Redirect URLs, testar recuperação de senha. Depois homologar as três funções pendentes e integração Bling, e registrar validação no diário interno autenticado.
