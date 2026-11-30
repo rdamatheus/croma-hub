@@ -35,7 +35,7 @@
     </section>
   </main>
   <script type="module">
-    import{supabase}from'/js/croma-supabase.js?v=20260821-2';
+    import{supabase,buildAuthRedirectUrl}from'/js/croma-supabase.js?v=20261129-auth-url-1';
     const loginArea=document.querySelector('#loginArea'),recoveryArea=document.querySelector('#recoveryArea'),f=document.querySelector('#loginForm'),rf=document.querySelector('#recoveryForm'),msg=document.querySelector('#msg'),createAccount=document.querySelector('#createAccount');
     const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.replace(/^#/,''));
     function safeNext(value){
@@ -55,7 +55,7 @@
     forgot.addEventListener('click',async event=>{
       event.preventDefault();const mail=email.value.trim();
       if(!mail){show('Informe seu e-mail primeiro.');return}
-      const redirectTo=`${location.origin}/conta/?redefinir=1&next=${encodeURIComponent(next)}`;
+      const redirectTo=buildAuthRedirectUrl('recovery',next);
       const{error}=await supabase.auth.resetPasswordForEmail(mail,{redirectTo});
       show(error?'Não foi possível enviar a recuperação.':'Enviamos as instruções para o seu e-mail.',!error);
     });
