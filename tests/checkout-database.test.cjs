@@ -20,3 +20,54 @@ test('Checkout: repetir a mesma referência não duplica pedido, item ou reserva
   assert.deepEqual([orders,items,reservations],[1,1,1]);
  } finally {await db.close();}
 });
+
+// Optional real PostgreSQL test: start a disposable local server (no production
+// credentials) with a croma_fixture role allowed to create databases; set
+// CROMA_PG_TEST_PORT and CROMA_PG_CLIENT_MODULE (absolute path to pg@8.16.3).
+const pgTestPort=process.env.CROMA_PG_TEST_PORT;
+const pgClientModule=process.env.CROMA_PG_CLIENT_MODULE;
+test('Checkout: duas sessões simultâneas recebem o mesmo pedido', {
+ skip:(!pgTestPort||!pgClientModule)&&'Configure PostgreSQL local descartável e módulo pg',
+ timeout:20000
+}, async()=>{
+ const {Client}=require(pgClientModule);
+ const {randomBytes}=require('node:crypto');
+ const {setTimeout:delay}=require('node:timers/promises');
+ assert.match(pgTestPort,/^\d{1,5}$/);
+ const opts={host:'127.0.0.1',port:Number(pgTestPort),user:'croma_fixture',connectionTimeoutMillis:2000,statement_timeout:8000};
+ const database='croma_checkout_'+randomBytes(8).toString('hex');
+ const admin=new Client({...opts,database:'postgres'});
+ const [observer,a,b]=Array.from({length:3},()=>new Client({...opts,database}));
+ let created=false, retry;
+ try{
+  await admin.connect();
+  await admin.query('CREATE DATABASE '+database);
+  created=true;
+  await Promise.all([observer.connect(),a.connect(),b.connect()]);
+  await observer.query(fixture);
+  await observer.query(fs.readFileSync(migration,'utf8'));
+  await observer.query(fs.readFileSync(path.join(path.dirname(migration),'20261130123000_checkout_return_existing_order_after_cart_lock.sql'),'utf8'));
+  const call="select * from public.checkout_active_cart('two-sessions','retirada','pix')";
+  await a.query('begin isolation level read committed');
+  const first=(await a.query(call)).rows[0];
+  assert.ok(first.order_id);
+  retry=b.query(call).then(result=>({row:result.rows[0]}),error=>({error:error.message}));
+  let blocked=false;
+  for(let i=0;i<100 && !blocked;i++){
+   blocked=(await observer.query('select $2::int=any(pg_blocking_pids($1::int)) blocked',[b.processID,a.processID])).rows[0].blocked;
+   if(!blocked) await delay(20);
+  }
+  assert.ok(blocked,'A segunda sessão deve efetivamente aguardar a primeira');
+  await a.query('commit');
+  const other=await retry;
+  const {rows:[counts]}=await observer.query("select (select count(*) from orders)::int orders,(select count(*) from order_items)::int items,(select count(*) from order_stock_reservations)::int reservations,(select status from orders limit 1) status");
+  assert.deepEqual(counts,{orders:1,items:1,reservations:1,status:'aguardando_pagamento'});
+  assert.deepEqual(other,{row:first},'As duas sessões devem receber o mesmo pedido');
+ }finally{
+  await a.end().catch(()=>{});
+  if(retry) await retry;
+  await Promise.allSettled([b.end(),observer.end()]);
+  try{if(created) await admin.query('DROP DATABASE '+database);}
+  finally{await admin.end();}
+ }
+});
