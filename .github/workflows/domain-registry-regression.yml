@@ -1,0 +1,17 @@
+name: Regressoes URL Projeto
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261130003000_croma_hub_canonical_domain.sql'
+      - 'tests/domain-registry.test.cjs'
+permissions:
+  contents: read
+jobs:
+  domain-registry:
+    name: domain-registry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir migracao restrita
+        run: node --test tests/domain-registry.test.cjs
