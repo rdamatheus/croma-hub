@@ -3,6 +3,17 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 export const SUPABASE_URL = 'https://xtlubocepsbqanrjabog.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_nCf37VOBL3JpxzL-SxNXxQ_VuxlKyAV';
+// URL publica canonica de autenticacao do Croma Hub. Nao alterar e-mails @cromapel.com.br.
+export const CROMA_SITE_ORIGIN = 'https://croma.app.br';
+export function buildAuthRedirectUrl(kind, next='/') {
+  const action = ({ recovery: 'redefinir', confirmation: 'confirmado' })[kind];
+  if (!action) throw new TypeError('Tipo de retorno de autenticacao invalido');
+  const target = new URL('/conta/', CROMA_SITE_ORIGIN);
+  target.searchParams.set(action, '1');
+  target.searchParams.set('next', next);
+  return target.toString();
+}
+
 export const STORAGE_BUCKET = 'croma-arquivos';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

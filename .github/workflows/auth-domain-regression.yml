@@ -1,0 +1,20 @@
+name: Regressoes de retorno Auth
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'js/croma-supabase.js'
+      - 'conta/index.html'
+      - 'cadastro/index.html'
+      - 'tests/auth-domain.test.cjs'
+      - '.github/workflows/auth-domain-regression.yml'
+permissions:
+  contents: read
+jobs:
+  auth-domain:
+    name: auth-domain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar retorno de senha e confirmacao de email
+        run: node --test tests/auth-domain.test.cjs

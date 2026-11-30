@@ -40,7 +40,7 @@
     </section>
   </main>
   <script type="module">
-    import{supabase,onlyDigits}from'/js/croma-supabase.js?v=20261008-1';
+    import{supabase,onlyDigits,buildAuthRedirectUrl}from'/js/croma-supabase.js?v=20261129-auth-url-1';
     const form=document.querySelector('#form'),msg=document.querySelector('#msg'),backToLogin=document.querySelector('#backToLogin');
     const params=new URLSearchParams(location.search);
     function safeNext(value){
@@ -66,7 +66,7 @@
       if(senha.value!==senha2.value){show('As senhas não são iguais.');return}
       show('Criando sua conta...',true);
       const metadata={nome:nome.value.trim(),cpf:cpfClean,telefone:phoneClean,data_nascimento:nascimento.value||null,cep:cepClean,logradouro:logradouro.value.trim(),numero:numero.value.trim(),complemento:complemento.value.trim()||null,bairro:bairro.value.trim(),cidade:cidade.value.trim(),estado:estado.value.trim().toUpperCase()};
-      const emailRedirectTo=`${location.origin}/conta/?confirmado=1&next=${encodeURIComponent(next)}`;
+      const emailRedirectTo=buildAuthRedirectUrl('confirmation',next);
       const{data,error}=await supabase.auth.signUp({email:email.value.trim(),password:senha.value,options:{data:metadata,emailRedirectTo}});
       if(error){show(error.message.includes('already')?'Este e-mail já possui cadastro.':'Não foi possível criar a conta. Confira os dados.');return}
       if(!data.user){show('Não foi possível concluir o cadastro.');return}
