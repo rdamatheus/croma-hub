@@ -9,7 +9,7 @@ const pick=(o:any,paths:string[])=>{for(const p of paths){let x=o;for(const k of
 const err=(e:any)=>e instanceof Error?e.message:typeof e==="string"?e:JSON.stringify(e);
 const service=(x:any)=>{const t=String(x?.tipo??"").toUpperCase();return t==="S"||t.includes("SERV")};
 function taxonomyReadyMetadata(meta:any,hasCategory:boolean){const out={...(meta||{})},status=String(out.taxonomy_sync_status||"");if(hasCategory&&["error","waiting_baseline"].includes(status)){out.taxonomy_sync_status="pending";out.taxonomy_sync_error=null;out.taxonomy_sync_error_at=null;out.taxonomy_retry_count=0;out.taxonomy_next_retry_at=null}return out}
-const origins=new Set(["https://www.cromapel.com.br","https://cromapel.com.br"]);
+const origins=new Set(["https://croma.app.br","https://www.croma.app.br","https://www.cromapel.com.br","https://cromapel.com.br"]);
 function cors(req:Request){const o=req.headers.get("Origin")||"";return{"Access-Control-Allow-Origin":origins.has(o)?o:"https://cromapel.com.br","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-croma-cron","Access-Control-Allow-Methods":"POST, OPTIONS",Vary:"Origin"}}
 function json(req:Request,data:any,status=200){return new Response(JSON.stringify(data),{status,headers:{...cors(req),"Content-Type":"application/json"}})}
 function stable(v:any):any{if(Array.isArray(v))return v.map(stable);if(v&&typeof v==="object"){const o:any={};for(const k of Object.keys(v).sort())o[k]=stable(v[k]);return o}return v}

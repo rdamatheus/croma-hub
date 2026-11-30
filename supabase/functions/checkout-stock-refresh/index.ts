@@ -5,7 +5,7 @@ const SUPABASE_URL=Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const API="https://api.bling.com.br/Api/v3";
 const db=createClient(SUPABASE_URL,SERVICE_KEY,{auth:{persistSession:false}});
-const origins=new Set(["https://www.cromapel.com.br","https://cromapel.com.br"]);
+const origins=new Set(["https://croma.app.br","https://www.croma.app.br","https://www.cromapel.com.br","https://cromapel.com.br"]);
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 const numberOrNull=(v:any)=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const err=(e:any)=>e instanceof Error?e.message:String(e);

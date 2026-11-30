@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-const ALLOWED_ORIGINS = ["https://www.cromapel.com.br", "https://cromapel.com.br"];
+const ALLOWED_ORIGINS = ["https://croma.app.br","https://www.croma.app.br","https://www.cromapel.com.br", "https://cromapel.com.br"];
 
 function cors(req: Request) {
   const origin = req.headers.get("Origin") || "";

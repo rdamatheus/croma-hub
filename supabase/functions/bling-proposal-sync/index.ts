@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const SB=Deno.env.get("SUPABASE_URL")!, SK=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db=createClient(SB,SK,{auth:{persistSession:false}}), API="https://api.bling.com.br/Api/v3";
-const origins=new Set(["https://www.cromapel.com.br","https://cromapel.com.br"]), sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+const origins=new Set(["https://croma.app.br","https://www.croma.app.br","https://www.cromapel.com.br","https://cromapel.com.br"]), sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 class AppError extends Error{status:number;data:any;constructor(message:string,status=400,data:any={}){super(message);this.status=status;this.data=data}}
 class BlingError extends Error{status:number|null;payload:any;uncertain:boolean;constructor(message:string,status:number|null=null,payload:any=null,uncertain=false){super(message);this.status=status;this.payload=payload;this.uncertain=uncertain}}
 function cors(req:Request){const o=req.headers.get("Origin")||"";return{"Access-Control-Allow-Origin":origins.has(o)?o:"https://www.cromapel.com.br","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS",Vary:"Origin"}}

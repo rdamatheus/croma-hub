@@ -7,7 +7,7 @@ const admin=createClient(URL,KEY,{auth:{persistSession:false}});
 
 function cors(req:Request){
   const origin=req.headers.get('Origin')||'';
-  const allowed=['https://www.cromapel.com.br','https://cromapel.com.br'];
+  const allowed=['https://croma.app.br','https://www.croma.app.br','https://www.cromapel.com.br','https://cromapel.com.br'];
   return {
     'Access-Control-Allow-Origin':allowed.includes(origin)?origin:'https://cromapel.com.br',
     'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',

@@ -31,3 +31,32 @@ A alteração do `CNAME` está comprovada no repositório, mas **não equivale �
 - A migration `20261130003000_croma_hub_canonical_domain.sql` corrige somente os dois campos para `https://croma.app.br/` e `https://croma.app.br/interno/`. Preserva projetos Liberty, LUFF, Personal OS, usuários, histórico, cadastros e e-mails.
 - Executar após validação da PR e verificar as URLs com nova leitura de `managed_projects`; antes disso, status é **preparada**.
 - **Reversão restrita:** restaurar os dois campos para as URLs anteriores, se o sistema voltar temporariamente ao domínio antigo. Não fazer reversão automática de histórico.
+
+## Revisão de funções e integrações — etapa 2 (29/11/2026)
+
+### Diagnóstico
+- Na produção Supabase `xtlubocepsbqanrjabog`, 20 de 34 Edge Functions ainda faziam referência a `cromapel.com.br` e não autorizavam `croma.app.br` nas regras de origem CORS.
+- Onze dessas funções já tinham código no GitHub, igual ao código implantado. Nove funções ativas não estavam versionadas no repositório, embora seus fontes fossem recuperáveis pelo conector Supabase.
+- O retorno OAuth do Bling é `BLING_REDIRECT_URI`, com fallback `https://xtlubocepsbqanrjabog.supabase.co/functions/v1/bling-erp`; esse callback **não deve ser substituído pelo domínio público**.
+- `CROMA_SITE_URL` é uma configuração externa opcional do Bling: se existir no Supabase, pode ter precedência sobre o fallback e exige conferência separada.
+
+### Código preparado na branch de migração CORS
+- Incluídas as origens `https://croma.app.br` e `https://www.croma.app.br` nas allowlists de onze funções já versionadas e seis das nove funções recuperadas.
+- Três funções com cabeçalho CORS estático passam a responder pela origem canônica `https://croma.app.br`.
+- No `bling-erp`, alterado só o fallback de URL do painel de `www.cromapel.com.br/interno/bling/` para `croma.app.br/interno/bling/`, sem mexer no callback OAuth.
+- A integração legada com `cromapel.com.br` permanece **temporariamente** nas allowlists dinâmicas para reduzir risco de regressão; planejar exclusão apenas depois de homologar fluxos reais. Endereços de e-mail `@cromapel.com.br` não são afetados.
+- Os nove códigos recuperados foram colocados nos diretórios oficiais `supabase/functions/<nome>/index.ts`, sem criar novos serviços, alterando somente os cabeçalhos/origens documentados.
+
+### Implantação e bloqueios
+- Não implantar em lote sem testes: confirmar GitHub Actions, revisar diff e manter valores atuais de `verify_jwt` por função.
+- Deployer Supabase substitui a função publicada imediatamente; seguir por lotes e comparar `index.ts` implantado com o revisado após cada lote.
+- Não alterar secrets, auth.users, DNS, e-mails, pagamentos ou dados comerciais nesta etapa.
+- Testar preflight com origem canônica, chamadas autenticadas, Bling (OAuth, pedidos, catálogo), NFS-e, Mercado Pago (sem gerar cobrança real) e restauração do acesso interno.
+- Funções sem código no GitHub foram documentadas pela sua versão de produção, não se pressupõe que possam ter sido executadas com sucesso após inserção no repositório.
+
+### Rollback
+- Antes de implantar, salvar o código e `verify_jwt` de cada função ativa; se houver falha, reimplantar a versão imediatamente anterior pelo conector.
+- Reverter a PR de código se houver regressões; não desfazer os dados permanentes nem reabrir domínios antigos automaticamente.
+
+### Situação
+Código em revisão; cada deploy precisa de validação em produção. Autenticação de e-mail ainda depende da conferência de `Site URL` e `Redirect URLs` no Supabase Auth.
