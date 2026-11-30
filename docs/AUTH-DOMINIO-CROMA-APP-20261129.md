@@ -36,3 +36,26 @@ No painel do projeto `xtlubocepsbqanrjabog`, ir a **Authentication → URL Confi
 Se houver regressão após publicação, reverter exclusivamente as modificações dos arquivos `js/croma-supabase.js`, `conta/index.html` e `cadastro/index.html`, sem apagar usuários ou registros; restabelecer no Supabase Auth as configurações anteriores caso tenham sido alteradas.
 
 Fontes: `docs/ARQUITETURA.md`, `docs/padrao-projeto-vivo.md`, `docs/EVOLUCAO_CROMA_HUB.md`, `AGENTS.md`, https://supabase.com/docs/guides/auth/redirect-urls
+
+
+## Incidente de redefinição de senha — 29/11/2026 (correção adicional)
+
+**Evidências da produção (sem tokens, endereços privados ou identificadores de usuário):**
+- O Supabase recebeu solicitações de recuperação com resposta HTTP 200 e registrou envio de e-mails.
+- Solicitações repetidas dentro de aproximadamente um minuto também receberam HTTP 429 (over_email_send_rate_limit).
+- Uma tentativa de verificar o link retornou HTTP 403, One-time token not found / Email link is invalid or has expired.
+- A implementação anterior exibia o formulário ao encontrar o parâmetro redefinir=1 mesmo sem evento PASSWORD_RECOVERY nem sessão válida; assim, o usuário podia preencher uma senha e receber erro somente ao salvar.
+- A causa exata da inutilização do token no e-mail (link antigo, já usado, pré-verificação por leitor de e-mail ou outro fator) não foi determinada pelos logs.
+
+**Decisão autorizada:** solicitação explícita do responsável para corrigir a recuperação de senha no Croma Hub, preservando arquitetura e integrações existentes.
+
+**Ajuste proposto e implementado em branch isolada:**
+- Formulário de senha disponível somente após evento PASSWORD_RECOVERY e confirmação do usuário autenticado por getUser().
+- Retorno inválido ou expirado apresenta orientação para solicitar novo e-mail; nunca mostra formulário habilitado apenas por URL.
+- Bloqueio de pedidos de e-mail simultâneos e intervalo de 60 segundos após solicitação confirmada ou resposta de limite.
+- Confirmação da identidade antes de updateUser; prevenção de envio duplo do formulário.
+- Testes de regressão cobrem sessão não confirmada, sessão válida, identidade inválida e pedido duplicado.
+
+**Escopo sem alterações:** Supabase Auth URL Configuration, modelos de e-mail, usuários, papéis, banco de dados, cadastro comercial, Bling, pedidos, NFS-e e pagamentos.
+
+**Riscos e homologação pendente:** a proteção no frontend não pode impedir que um sistema de segurança de e-mail consuma antecipadamente um link de uso único; em caso de recorrência, avaliar modelo de e-mail com etapa intermediária antes da verificação do token, sob aprovação específica. Testes automáticos não substituem um teste real de e-mail, link, senha nova e login no domínio publicado. Se houver regressão, reverter o PR específico e manter as configurações de Auth preservadas.

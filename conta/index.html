@@ -37,40 +37,122 @@
   <script type="module">
     import{supabase,buildAuthRedirectUrl}from'/js/croma-supabase.js?v=20261129-auth-url-1';
     const loginArea=document.querySelector('#loginArea'),recoveryArea=document.querySelector('#recoveryArea'),f=document.querySelector('#loginForm'),rf=document.querySelector('#recoveryForm'),msg=document.querySelector('#msg'),createAccount=document.querySelector('#createAccount');
+    const forgot=document.querySelector('#forgot'),emailField=document.querySelector('#email'),passwordField=document.querySelector('#password'),newPasswordField=document.querySelector('#newPassword'),confirmPasswordField=document.querySelector('#confirmPassword'),savePasswordButton=rf.querySelector('button[type="submit"]');
     const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.replace(/^#/,''));
     function safeNext(value){
       if(!value)return'/';
-      try{const u=new URL(value,location.origin);return u.origin===location.origin?`${u.pathname}${u.search}${u.hash}`:'/'}catch{return'/'}
+      try{const u=new URL(value,location.origin);return u.origin===location.origin?u.pathname+u.search+u.hash:'/'}catch{return'/'}
     }
     const next=safeNext(params.get('next'));
-    createAccount.href=`/cadastro/?next=${encodeURIComponent(next)}`;
+    const recoveryReturn=params.get('redefinir')==='1'||hash.get('type')==='recovery';
+    const recoveryLinkError=params.get('error')||hash.get('error');
+    let recoveryEventReceived=false,recoveryReady=false,recoveryValidationInFlight=false;
+    let requestInFlight=false,nextRecoveryRequestAt=0,updatingPassword=false;
+    createAccount.href='/cadastro/?next='+encodeURIComponent(next);
     const show=(text,ok=false)=>{msg.textContent=text;msg.className=ok?'msg ok':'msg'};
-    function showRecovery(){loginArea.hidden=true;recoveryArea.hidden=false;show('Você pode definir uma nova senha agora.',true)}
+    function invalidRecovery(){
+      recoveryReady=false;
+      loginArea.hidden=false;
+      recoveryArea.hidden=true;
+      show('Este link de recuperação é inválido, expirou ou já foi utilizado. Informe seu e-mail e solicite um novo link. Use somente o e-mail mais recente.');
+    }
+    function showRecovery(){
+      if(!recoveryReady)return;
+      loginArea.hidden=true;recoveryArea.hidden=false;
+      show('Link validado. Defina sua nova senha.',true);
+    }
+    function lockRecoveryRequest(locked){
+      forgot.setAttribute('aria-disabled',String(locked));
+      forgot.style.pointerEvents=locked?'none':'';
+      forgot.textContent=locked?'Aguarde para solicitar novamente':'Esqueci minha senha';
+    }
     f.addEventListener('submit',async event=>{
       event.preventDefault();show('Entrando...',true);
-      const{error}=await supabase.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+      const{error}=await supabase.auth.signInWithPassword({email:emailField.value.trim(),password:passwordField.value});
       if(error){show('Não foi possível entrar. Confira e-mail e senha.');return}
       location.href=next;
     });
     forgot.addEventListener('click',async event=>{
-      event.preventDefault();const mail=email.value.trim();
-      if(!mail){show('Informe seu e-mail primeiro.');return}
-      const redirectTo=buildAuthRedirectUrl('recovery',next);
-      const{error}=await supabase.auth.resetPasswordForEmail(mail,{redirectTo});
-      show(error?'Não foi possível enviar a recuperação.':'Enviamos as instruções para o seu e-mail.',!error);
+      event.preventDefault();
+      if(requestInFlight||Date.now()<nextRecoveryRequestAt)return;
+      const mail=emailField.value.trim();
+      if(!mail){show('Informe seu e-mail primeiro.');emailField.focus();return}
+      requestInFlight=true;lockRecoveryRequest(true);
+      show('Solicitando link de recuperação...',true);
+      try{
+        const redirectTo=buildAuthRedirectUrl('recovery',next);
+        const{error}=await supabase.auth.resetPasswordForEmail(mail,{redirectTo});
+        if(error){
+          if(error.status===429||error.code==='over_email_send_rate_limit'){
+            nextRecoveryRequestAt=Date.now()+60000;
+            show('Aguarde um minuto antes de solicitar outro e-mail de recuperação.');
+          }else show('Não foi possível enviar o link agora. Tente novamente.');
+        }else{
+          nextRecoveryRequestAt=Date.now()+60000;
+          show('Enviamos as instruções. Use somente o link do e-mail mais recente e abra-o uma única vez.',true);
+        }
+      }catch{
+        show('Não foi possível solicitar o link agora. Tente novamente.');
+      }finally{
+        requestInFlight=false;
+        if(Date.now()<nextRecoveryRequestAt){
+          setTimeout(()=>lockRecoveryRequest(false),Math.max(0,nextRecoveryRequestAt-Date.now()));
+        }else lockRecoveryRequest(false);
+      }
     });
     rf.addEventListener('submit',async event=>{
       event.preventDefault();
-      if(newPassword.value!==confirmPassword.value){show('As senhas não coincidem.');return}
+      if(!recoveryReady){invalidRecovery();return}
+      if(updatingPassword)return;
+      if(newPasswordField.value!==confirmPasswordField.value){show('As senhas não coincidem.');return}
+      updatingPassword=true;savePasswordButton.disabled=true;
       show('Salvando nova senha...',true);
-      const{error}=await supabase.auth.updateUser({password:newPassword.value});
-      if(error){show('Não foi possível alterar a senha. Solicite um novo link e tente novamente.');return}
-      show('Senha alterada com sucesso. Redirecionando...',true);
-      setTimeout(()=>location.href=next==='/'?'/minha-conta/':next,700);
+      try{
+        const{data:identity,error:identityError}=await supabase.auth.getUser();
+        if(identityError||!identity?.user){invalidRecovery();return}
+        const{error}=await supabase.auth.updateUser({password:newPasswordField.value});
+        if(error){
+          show(error.code==='weak_password'?'Escolha uma senha mais forte e tente novamente.':'Não foi possível alterar a senha. Se o link expirou, solicite um novo e-mail.');
+          return;
+        }
+        show('Senha alterada com sucesso. Redirecionando...',true);
+        setTimeout(()=>location.href=next==='/'?'/minha-conta/':next,700);
+      }catch{
+        show('Falha ao alterar a senha. Verifique sua conexão e tente novamente.');
+      }finally{
+        updatingPassword=false;savePasswordButton.disabled=false;
+      }
     });
-    supabase.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')showRecovery()});
-    if(params.get('redefinir')==='1'||hash.get('type')==='recovery')showRecovery();
-    else{
+    async function validateRecovery(){
+      if(!recoveryEventReceived||recoveryReady||recoveryValidationInFlight||recoveryLinkError)return;
+      recoveryValidationInFlight=true;
+      try{
+        const{data,error}=await supabase.auth.getUser();
+        if(error||!data?.user){invalidRecovery();return}
+        recoveryReady=true;
+        showRecovery();
+      }catch{
+        invalidRecovery();
+      }finally{
+        recoveryValidationInFlight=false;
+      }
+    }
+    supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='PASSWORD_RECOVERY'&&session&&recoveryReturn){
+        recoveryEventReceived=true;
+        // Deferir chamadas assíncronas ao Auth para evitar deadlock no callback.
+        setTimeout(()=>{void validateRecovery()},0);
+      }
+    });
+    if(recoveryReturn){
+      if(recoveryLinkError){invalidRecovery()}
+      else{
+        show('Validando link de recuperação...',true);
+        const{error}=await supabase.auth.getSession();
+        if(error||!recoveryEventReceived)invalidRecovery();
+        else await validateRecovery();
+      }
+    }else{
       const{data}=await supabase.auth.getSession();
       if(data.session?.user){
         if(next!=='/')location.href=next;
