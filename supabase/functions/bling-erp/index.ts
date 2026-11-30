@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const REDIRECT_URI = Deno.env.get("BLING_REDIRECT_URI") || `${SUPABASE_URL}/functions/v1/bling-erp`;
-const SITE_URL = Deno.env.get("CROMA_SITE_URL") || "https://www.cromapel.com.br/interno/bling/";
+const SITE_URL = Deno.env.get("CROMA_SITE_URL") || "https://croma.app.br/interno/bling/";
 const BLING_API = "https://api.bling.com.br/Api/v3";
 const CLIENT_ID_SECRET = "erp_bling_client_id";
 const CLIENT_SECRET_SECRET = "erp_bling_client_secret";
@@ -26,7 +26,7 @@ class BlingHttpError extends Error {
   }
 }
 
-const allowedOrigins = new Set(["https://www.cromapel.com.br", "https://cromapel.com.br"]);
+const allowedOrigins = new Set(["https://croma.app.br","https://www.croma.app.br","https://www.cromapel.com.br", "https://cromapel.com.br"]);
 
 function cors(req: Request) {
   const origin = req.headers.get("Origin") || "";

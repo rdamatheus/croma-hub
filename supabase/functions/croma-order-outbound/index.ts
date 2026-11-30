@@ -314,7 +314,7 @@ async function dispatchApprovedOrder(jobId:string) {
 
 Deno.serve(async(req)=>{
   const origin=req.headers.get("Origin")||"";
-  const allowed=new Set(["https://www.cromapel.com.br","https://cromapel.com.br","https://www.cromahub.com.br","https://cromahub.com.br"]);
+  const allowed=new Set(["https://croma.app.br","https://www.croma.app.br","https://www.cromapel.com.br","https://cromapel.com.br","https://www.cromahub.com.br","https://cromahub.com.br"]);
   const cors={"Access-Control-Allow-Origin":allowed.has(origin)?origin:"https://www.cromapel.com.br",
     "Access-Control-Allow-Methods":"POST, OPTIONS",
     "Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type, x-croma-outbound-key",

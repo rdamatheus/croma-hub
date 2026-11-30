@@ -5,7 +5,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-const allowedOrigins = new Set(["https://www.cromapel.com.br", "https://cromapel.com.br"]);
+const allowedOrigins = new Set(["https://croma.app.br","https://www.croma.app.br","https://www.cromapel.com.br", "https://cromapel.com.br"]);
 
 function cors(req: Request) {
   const origin = req.headers.get("Origin") || "";
