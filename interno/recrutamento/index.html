@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recrutamento | Croma Hub</title><link rel="stylesheet" href="/css/interno-base.css">
+<style>main{max-width:60rem;margin:2rem auto;padding:1rem}section,dialog{background:white;padding:1.5rem;border:1px solid #ddd;border-radius:12px}section{margin:1rem 0}label{display:grid;gap:.4rem;margin:1rem 0}dialog{max-width:min(32rem,90vw)}button,select,input,textarea{font:inherit}button{margin:.4rem;padding:.5rem}li{margin:.5rem 0}textarea{min-height:5rem}</style></head>
+<body><main><a href="/interno/">Voltar ao painel interno</a><h1>Recrutamento</h1><p id="status" role="status">Verificando acesso…</p>
+<div id="area" hidden><section><h2>Vagas</h2><label>Vaga em revisão<select id="vaga"></select></label><button id="nova">Nova vaga</button></section><button id="adicionar" disabled class="internal-btn">Adicionar candidatura</button><button id="importar" disabled class="internal-btn">Importar planilha</button>
+<section><h2>Revisão de candidaturas</h2><label>Etapa da seleção<select id="filtro"></select></label><p id="quantidade" role="status"></p><ul id="lista"></ul><button id="mais" hidden>Carregar mais</button></section>
+<section id="ficha" hidden><h2 id="titulo"></h2><p id="etapaAtual"></p><button id="alterarEtapa">Alterar etapa</button><button id="anexar">Anexar currículo PDF</button><button id="baixar" hidden>Baixar currículo</button><button id="registrar">Registrar entrevista</button><h3>Entrevistas registradas</h3><ul id="historico"></ul></section></div>
+<dialog id="modal" aria-labelledby="acao"><form id="form"><h2 id="acao"></h2><div id="campos"></div><p role="status" id="aviso"></p><button type="button" id="cancelar">Cancelar</button><button id="salvar">Confirmar</button></form></dialog></main>
+<script src="./read-excel-file.min.js"></script><script type="module" src="./recrutamento.js"></script></body></html>
