@@ -5,7 +5,7 @@ import { CATEGORIES, PRIORITIES, WORKFLOW_STATUSES, TAGS, DATA_FIELDS, EXAMPLES,
 const MAX_JSON_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 const GENERIC_CHAT_NAMES = ['dados do perfil', 'conversa', 'perfil'];
-const EXPORTER_URL = '/js/croma-whatsapp-exportador.js?v=20260830-5';
+const EXPORTER_URL = '/js/croma-whatsapp-exportador.js?v=20261129-domain-1';
 
 const elements = {
   who: document.querySelector('#who'),

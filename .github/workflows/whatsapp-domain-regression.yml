@@ -1,0 +1,21 @@
+name: Regressao dominio exportador WhatsApp
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'js/croma-whatsapp-exportador.js'
+      - 'js/whatsapp-lab.js'
+      - 'interno/whatsapp-lab/index.html'
+      - 'tests/whatsapp-domain.test.cjs'
+      - '.github/workflows/whatsapp-domain-regression.yml'
+permissions:
+  contents: read
+jobs:
+  whatsapp-domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar sintaxe do exportador
+        run: node --check js/croma-whatsapp-exportador.js
+      - name: Validar origem da transferencia do WhatsApp
+        run: node --test tests/whatsapp-domain.test.cjs

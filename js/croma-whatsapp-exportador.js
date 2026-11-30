@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  const HUB_ORIGIN = "https://croma.app.br";
   const APP_ID = "croma-wa-exportador-v1";
   const STYLE_ID = APP_ID + "-style";
   const VERSION = "1.4.0";
@@ -703,13 +704,13 @@
 
   function consultAI() {
     const data = extractOpenChat();
-    const target = window.open("https://www.cromapel.com.br/interno/whatsapp-lab/?receber=whatsapp", "croma-whatsapp-lab");
+    const target = window.open(HUB_ORIGIN + "/interno/whatsapp-lab/?receber=whatsapp", "croma-whatsapp-lab");
     if (!target) throw new Error("O navegador bloqueou a abertura do laboratório. Permita pop-ups e tente novamente.");
     let attempts = 0;
     const timer = setInterval(() => {
       attempts += 1;
       try {
-        target.postMessage({ type: "croma-whatsapp-import", payload: data }, "https://www.cromapel.com.br");
+        target.postMessage({ type: "croma-whatsapp-import", payload: data }, HUB_ORIGIN);
       } catch (error) {
         // A nova aba pode ainda estar carregando ou redirecionando para o login.
       }
