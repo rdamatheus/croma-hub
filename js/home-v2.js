@@ -46,22 +46,53 @@ function bannerIsCurrent(row,now=Date.now()){
   if(!row?.active)return false;
   const starts=row.starts_at?Date.parse(row.starts_at):null;
   const ends=row.ends_at?Date.parse(row.ends_at):null;
-  return (!starts||starts<=now)&&(!ends||ends>now);
+  return (starts===null||(Number.isFinite(starts)&&starts<=now))
+    &&(ends===null||(Number.isFinite(ends)&&ends>now));
 }
+
+function safeCampaignUrl(value){
+  if(typeof value!=='string'||!value.trim())return null;
+  try {
+    const url=new URL(value,location.origin);
+    return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;
+  } catch { return null }
+}
+
+function renderCampaigns(rows,{failed=false}={}){
+  const root=document.querySelector('#home2Campaigns');
+  if(!root)return;
+  const seen=new Set();
+  const cards=[];
+  for(const row of rows){
+    if(!bannerIsCurrent(row)||!row.title?.trim()||seen.has(row.id))continue;
+    seen.add(row.id);
+    const desktop=safeCampaignUrl(row.image_desktop_url)||safeCampaignUrl(row.image_mobile_url);
+    const mobile=safeCampaignUrl(row.image_mobile_url);
+    const target=safeCampaignUrl(row.target_url);
+    cards.push(`<article class="home2-live-campaign">
+      ${desktop?`<picture>${mobile?`<source media="(max-width: 620px)" srcset="${esc(mobile)}">`:''}<img src="${esc(desktop)}" loading="lazy" decoding="async" alt=""></picture>`:''}
+      <div class="home2-live-campaign-copy"><h3>${esc(row.title)}</h3>
+      ${row.subtitle?`<p>${esc(row.subtitle)}</p>`:''}
+      ${target?`<a href="${esc(target)}">${esc(row.cta_label||'Ver campanha')} <span aria-hidden="true">&nbsp;→</span></a>`:''}
+      </div></article>`);
+    if(cards.length>=8)break;
+  }
+  root.innerHTML=cards.length?cards.join(''):
+    '<p class="home2-empty">'+(failed?'Não foi possível carregar as campanhas agora.':'Não há campanhas ativas no momento.')+'</p>';
+}
+
 async function renderActiveBanner(){
-  const {data:rows,error}=await supabase.from('site_banners').select('id,eyebrow,title,subtitle,image_desktop_url,image_mobile_url,cta_label,target_type,target_ref,target_url,display_order,active,starts_at,ends_at').eq('placement','home_hero').eq('active',true).order('display_order').limit(12);
-  if(error){console.warn('home_banner_error',error);return}
-  const data=(rows||[]).find(row=>bannerIsCurrent(row));
+  const {data:rows,error}=await supabase.from('site_banners').select('id,placement,eyebrow,title,subtitle,image_desktop_url,image_mobile_url,cta_label,target_type,target_ref,target_url,display_order,active,starts_at,ends_at').in('placement',['home_hero','home_promo']).eq('active',true).order('display_order').limit(32);
+  if(error){console.warn('home_banner_error',error);renderCampaigns([],{failed:true});return}
+  renderCampaigns(rows||[]);
+  const data=(rows||[]).find(row=>row.placement==='home_hero'&&bannerIsCurrent(row));
   if(!data)return;
   activeBanner=data;
   const hero=document.querySelector('.home2-hero');
   if(!hero)return;
   if(data.image_desktop_url){
-    const safeUrl = value => {
-      try { const url = new URL(value, location.origin); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; } catch { return null; }
-    };
-    const desktop = safeUrl(data.image_desktop_url);
-    const mobile = safeUrl(data.image_mobile_url);
+    const desktop = safeCampaignUrl(data.image_desktop_url);
+    const mobile = safeCampaignUrl(data.image_mobile_url);
     if(desktop){
       const search = hero.querySelector('.home2-search');
       const heading = document.createElement('h1');
@@ -69,7 +100,7 @@ async function renderActiveBanner(){
       heading.textContent = data.title;
       const link = document.createElement('a');
       link.className = 'approved-art-link';
-      link.href = safeUrl(data.target_url) || '/comunicacao-marketing/';
+      link.href = safeCampaignUrl(data.target_url) || '/comunicacao-marketing/';
       link.setAttribute('aria-label', data.title + ' — ' + (data.cta_label || 'Conhecer soluções'));
       const picture = document.createElement('picture');
       if(mobile){
@@ -108,7 +139,7 @@ async function renderActiveBanner(){
     if(strong)strong.textContent=data.title;
     if(copy)copy.textContent=data.subtitle||'Confira a seleção preparada pela Croma.';
     if(link){
-      const rawTarget=data.target_url||'#destaques';
+      const rawTarget=safeCampaignUrl(data.target_url)||'#destaques';
       link.textContent=data.cta_label||'Ver campanha';
       link.href=rawTarget;
       if(/^https?:\/\//i.test(rawTarget)){link.target='_blank';link.rel='noopener noreferrer'}
