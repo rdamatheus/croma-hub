@@ -60,3 +60,10 @@ A alteração do `CNAME` está comprovada no repositório, mas **não equivale �
 
 ### Situação
 Código em revisão; cada deploy precisa de validação em produção. Autenticação de e-mail ainda depende da conferência de `Site URL` e `Redirect URLs` no Supabase Auth.
+
+## Correção complementar — Exportador WhatsApp Web
+- Varredura dos arquivos ativos JS, HTML, CSS e workflows encontrou referências operacionais antigas em `js/croma-whatsapp-exportador.js` (duas ocorrências).
+- O exportador abria `https://www.cromapel.com.br/interno/whatsapp-lab/` e enviava `postMessage` para o domínio antigo. A nova origem única deve ser `https://croma.app.br`.
+- O receptor `js/whatsapp-lab.js` conserva validação estrita do remetente `https://web.whatsapp.com`. Nenhum histórico, anexo ou função do WhatsApp foi alterado.
+- Atualizados os marcadores de versão nos recursos do painel para evitar cache de código antigo; código/botão `Copiar código` e favorito tipo bookmarklet já salvo pelo usuário **precisam ser copiados novamente** após publicação.
+- Validação: sintaxe do exportador, testes de origem e transferência, publicação do GitHub Pages e teste manual com conversa fictícia, sem dados reais e sem duplicação de clientes.
