@@ -185,3 +185,13 @@ test('navegação central separa histórico de testes e respeita acesso a Projet
  const legacy=await readFile(new URL('../js/interno-projects-link.js',import.meta.url),'utf8');
  assert.match(legacy,/querySelector\('\[data-module-key="projetos"\]'\)\)return true/);
 });
+
+test('conferência nominal de anexos iOS antes da deduplicação e no histórico',async()=>{
+ const chat='[30/11/2026, 12:00:00] Cliente: <anexado: foto.jpg>\n[30/11/2026, 12:01:00] Cliente: <anexado: outra.jpg>\n[30/11/2026, 12:02:00] Cliente: <anexado: falta.png>\n[30/11/2026, 12:03:00] Cliente: <anexado: falta.png>';
+ const result=await m.prepare([new File([chat],'_chat.txt'),new File(['mesmos bytes'],'foto.jpg'),new File(['mesmos bytes'],'outra.jpg')]);
+ assert.deepEqual(result.unmatchedNames,['falta.png']);
+ assert.equal(result.files.length,2);
+ assert.deepEqual(m.unmatchedAttachmentNames(result.rows,[{file_name:'FOTO.JPG'},{file_name:'outra.jpg'}]),['falta.png']);
+ assert.deepEqual(m.unmatchedAttachmentNames([{file_names:'logo.png',body:''}],[{file_name:'logo.png'}]),[]);
+ assert.deepEqual(m.unmatchedAttachmentNames([{body:'mensagem sem anexo'}],[]),[]);
+});

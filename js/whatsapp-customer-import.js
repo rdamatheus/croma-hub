@@ -1,6 +1,6 @@
 import {supabase,STORAGE_BUCKET} from './croma-supabase.js';
 import {protectInternalPage} from './interno-auth.js';
-import {prepare,contentType,uploadProgress} from './whatsapp-customer-import-core.js?v=20261123-2';
+import {prepare,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261130-1';
 import {createGallery,uploadWithProgress} from './whatsapp-customer-import-gallery.js?v=20261124-4';
 const $=id=>document.getElementById(id), session=await protectInternalPage();
 const labels={imagem:'Fotos e imagens',video:'Vídeos',audio:'Áudios',pdf:'PDFs',documento:'Conversas e documentos',producao:'Arquivos de produção',outro:'Outros arquivos'};
@@ -159,6 +159,13 @@ function renderPreview(){
  const box=$('preview');box.replaceChildren();
  box.append(node('p',draft.rows.length+' mensagens reconhecidas e '+draft.files.length+' arquivos únicos.'));
  if(draft.chat.name||draft.chat.phone)box.append(node('p','Contato do arquivo: '+[draft.chat.name,draft.chat.phone].filter(Boolean).join(' — ')));
+ if(draft.unmatchedNames?.length){
+  const details=node('details');details.open=true;
+  details.append(node('summary','Atenção: '+draft.unmatchedNames.length+' anexos citados não encontrados pelo nome nesta seleção'));
+  details.append(node('p','Confira o ZIP original ou os arquivos já presentes no histórico. Nomes diferentes e arquivos deduplicados podem explicar a diferença. É possível prosseguir com uma importação parcial.'));
+  for(const name of draft.unmatchedNames)details.append(node('div',name));
+  box.append(details);
+ }
  if(!draft.recognized)box.append(node('p','Nenhuma conversa reconhecida: os arquivos serão arquivados sem mensagens. Confira se esta é a intenção.'));
  for(const [key,label] of Object.entries(labels)){
   const files=draft.files.filter(f=>f.category===key);if(!files.length)continue;
@@ -257,12 +264,12 @@ async function loadHistory(){
   const messages=[],files=[];
   for(let i=0;i<batches.length;i+=50){
    const ids=batches.slice(i,i+50).map(x=>x.id);
-   messages.push(...await queryAll('lab_whatsapp_mensagens','id,message_date,message_time,author,body,sequence',q=>q.in('atendimento_id',ids).order('id')));
+   messages.push(...await queryAll('lab_whatsapp_mensagens','id,message_date,message_time,author,body,sequence,file_names',q=>q.in('atendimento_id',ids).order('id')));
    files.push(...await queryAll('lab_whatsapp_anexos','id,file_name,size_bytes,storage_path,kind,mensagem_id,processing_status,processing_started_at,processing_error,created_by',q=>q.in('atendimento_id',ids).order('id')));
   }
   if(version!==historyVersion)return;
   messages.sort((a,b)=>[a.message_date,a.message_time].join(' ').localeCompare([b.message_date,b.message_time].join(' '))||a.sequence-b.sequence);
-  history={messages,files};gallery.reset(files);$('historyMeta').textContent=label+' · '+messages.length+' mensagens · '+files.length+' arquivos';const total=files.length;const done=files.filter(f=>f.processing_status==='concluido').length;const failed=files.filter(f=>f.processing_status==='erro').length;const running=files.filter(f=>f.processing_status==='processando').length;$('contentStatus').textContent=total?'Leitura dos anexos: '+done+' de '+total+' processados · '+(total-done-failed-running)+' pendentes · '+running+' em processamento · '+failed+' com erro.':'Nenhum anexo.';renderHistory();
+  history={messages,files};gallery.reset(files);$('historyMeta').textContent=label+' · '+messages.length+' mensagens · '+files.length+' arquivos';const total=files.length;const done=files.filter(f=>f.processing_status==='concluido').length;const failed=files.filter(f=>f.processing_status==='erro').length;const running=files.filter(f=>f.processing_status==='processando').length;$('contentStatus').textContent=total?'Leitura dos anexos: '+done+' de '+total+' processados · '+(total-done-failed-running)+' pendentes · '+running+' em processamento · '+failed+' com erro.':'Nenhum anexo.';const unmatched=unmatchedAttachmentNames(messages,files);if(unmatched.length){$('contentStatus').textContent+=' · Atenção: '+unmatched.length+' anexos citados sem correspondência nominal no histórico: '+unmatched.slice(0,10).join(', ')+(unmatched.length>10?' e outros '+(unmatched.length-10):'')+'. Confira nomes alternativos, deduplicação ou importe os arquivos faltantes.';}renderHistory();
  }catch(e){if(version===historyVersion)$('historyMeta').textContent='Não foi possível consultar o histórico: '+e.message;}finally{if(version===historyVersion)controls();}
 }
 function openCreateContact(){if(!canCreate||busy||attempt)return;$('createName').value=pendingView?.contact_name||$('pendingName').value||draft?.chat?.name||'';$('createPhone').value=pendingView?.contact_phone||$('pendingPhone').value||draft?.chat?.phone||'';$('createType').value='';$('createStatus').textContent='';$('createContactDialog').showModal();}

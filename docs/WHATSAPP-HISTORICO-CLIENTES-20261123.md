@@ -49,3 +49,9 @@ Objetivo: importar conversas e documentos de clientes pelo módulo de WhatsApp o
 
 ## Navegação do portal
 - A entrada operacional Histórico WhatsApp usa diretamente `/interno/whatsapp-lab/clientes/`; Laboratório WhatsApp permanece separado em Conhecimento e sistema. Projetos integra o mesmo diretório compartilhado do painel e do menu, limitado a owner/manager como antes. O adaptador legado evita criar um segundo link quando a entrada central existe. Não muda dados nem autorização.
+
+## Conferência nominal de anexos — 30/11/2026
+- Prévia da importação sinaliza referências explícitas a anexos sem nome correspondente na seleção antes da deduplicação por conteúdo. Histórico oficial sinaliza referências sem correspondência nominal entre arquivos registrados no mesmo cliente/grupo.
+- Avisos não bloqueiam importações parciais: arquivos renomeados, aliases deduplicados e referências antigas podem explicar divergências. Não são prova de ausência física; preservar arquivos e conferir a origem antes de reimportar. Não alterar fingerprints, hashes, permissões, dados ou fluxos comerciais.
+- Recuperação para ChatGPT: a galeria autenticada já permite selecionar e baixar os originais em ZIP. O conector SQL atual não transporta binários privados; não tornar bucket público, copiar credenciais ou persistir URLs assinadas. Até existir integração autenticada com transporte de arquivos compatível, usar a seleção da galeria e anexar o ZIP ao chat. Não confundir registros de Storage com inspeção dos bytes.
+- Validação prevista: testes de referências explícitas iOS, nomes repetidos, deduplicação e correspondência nominal; teste de importação parcial e download em sessão interna. Reversão: reverter o PR, sem migração de banco.
