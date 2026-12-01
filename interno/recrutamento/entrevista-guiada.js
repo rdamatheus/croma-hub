@@ -27,7 +27,7 @@ function touch(){if(!record||finishing)return;dirty++;status('Alterações ainda
 async function save(finish=false){
   clearTimeout(timer);
   if(!record)return;
-  if(saving){await saving;if(!finish&&dirty===persisted)return;}
+  while(saving){await saving;if(!finish&&dirty===persisted)return;}
   if(!finish&&dirty===persisted)return;
   const version=dirty,id=record.id,rev=record.revision,snapshot=clone(data);
   const patch={guided_data:snapshot,revision:rev+1};
@@ -107,7 +107,7 @@ async function prepare(){
  if(prev.length){const h=node('div');for(const i of prev)h.append(node('p',formatDate(i.created_at)+' · '+i.guided_status+' · '+i.observacao));details(body(),'Histórico de entrevistas',h);}
  let starting=false;
  const start=button('Iniciar entrevista agora',async()=>{
-  if(starting)return;starting=true;start.disabled=true;
+  if(starting)return;starting=true;start.disabled=true;finishing=true;
   try{
    if(draft.customPrep?.trim())for(const q of draft.customPrep.split('\n').map(s=>s.trim()).filter(Boolean))draft.stages[2].questions.push({text:q,answer:'',note:'',na:false,optional:true});
    delete draft.customPrep;
@@ -115,7 +115,7 @@ async function prepare(){
    const result=await db().insert({id,candidate_id:c.id,observacao:'Entrevista guiada — consulte a ficha estruturada.',guided_status:'draft',template_version:template.version,guided_data:draft,started_at:new Date().toISOString()}).select(fields).single();
    if(result.error){const prior=ok(await db().select(fields).eq('candidate_id',c.id).eq('guided_status','draft').maybeSingle());if(prior){openRecord(prior);return;}}
    openRecord(ok(result));
-  }finally{starting=false;start.disabled=false;}
+  }finally{starting=false;start.disabled=false;finishing=false;}
  },'guided-primary');
  body().append(start);
 }
@@ -123,7 +123,7 @@ function openRecord(item){
  record=item;data=clone(item.guided_data);vacancy=data.openingSnapshot||vacancy;dirty=persisted=0;screen='interview';view=item.guided_status==='finished'?data.stages.length:Math.min(Math.max(Number(data.stage)||0,0),data.stages.length);
  render();
 }
-function go(i){view=i;if(record.guided_status==='draft'){data.stage=i;touch();}render();}
+function go(i){if(finishing)return;view=i;if(record.guided_status==='draft'){data.stage=i;touch();}render();}
 function question(parent,q,locked,index){
  const card=node('article',null,'guided-question');card.append(node('h4',(index+1)+'. '+q.text+(q.optional?' (opcional)':'')));
  const qa=node('div');
@@ -211,6 +211,6 @@ export function attachGuided(candidate,callback){
  row=candidate;refresh=callback;generation++;
  let bar=el('guided-actions');if(!bar){bar=node('div',null,'guided-controls');bar.id='guided-actions';el('registrar').after(bar);}
  bar.replaceChildren();
- if(candidate.etapa==='pre_selecionada')bar.append(button('Iniciar ou retomar entrevista',prepare,'guided-primary'),button('Acompanhamento da seleção',process),button('Modelos de comunicação',communication));
+ if(candidate.etapa==='pre_selecionada')bar.append(button('Iniciar entrevista / Retomar',prepare,'guided-primary'),button('Acompanhamento da seleção',process),button('Modelos de comunicação',communication));
  bar.append(button('Histórico de entrevistas guiadas',history));
 }
