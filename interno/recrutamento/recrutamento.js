@@ -1,5 +1,6 @@
 import {requireStaff} from '/js/interno-auth.js';
 import {supabase} from '/js/croma-supabase.js';
+import {initGuided,attachGuided} from './entrevista-guiada.js?v=20261201';
 
 const el = id => document.getElementById(id);
 const candidates = () => supabase.from('recruitment_candidates');
@@ -134,6 +135,7 @@ async function showCandidate(row) {
     el('historico').append(li);
   }
   if (!history.length) el('historico').textContent = 'Nenhuma entrevista registrada.';
+  attachGuided(row,()=>showCandidate(row));
   el('ficha').hidden = false;
 }
 el('mais').onclick = () => loadList(false).catch(report);
@@ -295,6 +297,8 @@ el('baixar').onclick = async () => {
 try {
   const session = await requireStaff({roles:['owner'],redirect:false});
   if (session) {
+    initGuided(session);
+    el('filtro').value = 'pre_selecionada';
     await loadOpenings();
     el('area').hidden = false; el('status').textContent = '';
   } else { el('status').textContent = 'Acesso restrito ao proprietário. Entre pelo painel interno.'; }
