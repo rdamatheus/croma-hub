@@ -88,6 +88,20 @@ export function parseJson(text){
  const p=JSON.parse(text);if(!Array.isArray(p?.messages))throw Error('JSON sem lista de mensagens.');
  return {chat:p.chat||{},messages:p.messages.map(m=>({...m,date:normalizeDate(m.date),text:String(m.text??m.body??'')}))};
 }
+// A conferência é nominal, não prova ausência física nem integridade do conteúdo.
+export function unmatchedAttachmentNames(messages,files){
+ const key=name=>basename(String(name||'').trim()).normalize('NFC').toLowerCase();
+ const available=new Set(files.map(f=>key(f.file_name||f.file?.name||f.name||f.path)).filter(Boolean));
+ const missing=new Map();
+ for(const m of messages){
+  const body=String(m.body??m.text??'');
+  const refs=[...body.matchAll(/<anexad[oa]:\s*([^<>\r\n]+)>/gi)].map(x=>x[1].trim());
+  const explicit=String(m.file_names??m.fileNames??'').trim();
+  if(explicit)refs.push(explicit);
+  for(const ref of refs){const k=key(ref);if(k&&!available.has(k)&&!missing.has(k))missing.set(k,basename(ref));}
+ }
+ return [...missing.values()];
+}
 export async function prepare(selected){
  let items=[],total=0;
  for(const f of selected){
@@ -112,7 +126,7 @@ export async function prepare(selected){
   const base=JSON.stringify([date,time,author,body]);const n=(occurrences.get(base)||0)+1;occurrences.set(base,n);
   rows.push({fingerprint:await sha256(JSON.stringify([base,n])),date,time,author,body,direction:['enviada','recebida'].includes(m.direction)?m.direction:'indefinida',external_id:m.id||null,file_names:String(m.fileNames||''),raw:m});
  }
- return {chat,rows,files:[...new Map(files.map(f=>[f.hash,f])).values()],recognized:chats.length===1};
+ return {chat,rows,files:[...new Map(files.map(f=>[f.hash,f])).values()],recognized:chats.length===1,unmatchedNames:unmatchedAttachmentNames(rows,files)};
 }
 
  
