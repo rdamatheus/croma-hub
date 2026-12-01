@@ -2,6 +2,27 @@
 
 Este arquivo resume mudanças funcionais relevantes. O histórico técnico detalhado permanece nos commits, migrations e logs de sincronização.
 
+## 2026-12-01 — Recrutamento interno: entrevista guiada v1
+
+### Operação
+- Acessar `/interno/recrutamento/`, selecionar vaga e candidatura pré-selecionada e clicar em **Iniciar entrevista**.
+- A preparação permite consultar condições da vaga, histórico, currículo privado, checklist e perguntas adicionais. O currículo permanece na estrutura existente, sem publicação de dados pessoais.
+- O modelo Seleção Rápida — Comercial e Atendimento apresenta nove etapas, roteiro editável, perguntas principais/complementares, respostas, observações, não aplicável, orientações, simulação e encerramento. O padrão completo fica previsto para evolução futura.
+- Navegar por etapas, acompanhar o salvamento, retomar rascunhos e concluir a avaliação manual. Usar comparação e mensagens copiáveis sem envio automático; nenhuma classificação ou decisão automática.
+- Condições não confirmadas devem permanecer pendentes até validação pelo proprietário.
+
+### Arquitetura e segurança
+- Reutilizadas as tabelas existentes de recrutamento, estendendo `recruitment_interviews` para estado, versão, snapshot estruturado de roteiro variável e revisão de concorrência, sem substituir a observação legada.
+- O fluxo de seleção, os requisitos da vaga e as condições configuráveis foram complementados nas estruturas existentes. As migrations correspondem aos registros remotos `20261201044147 recruitment_guided_interview` e `20261201044448 recruitment_selection_process`.
+- O proprietário ativo é a única função autorizada. Currículos permanecem privados. Não persistir dados pessoais no código, documentação ou armazenamento local. Uma entrevista em andamento por candidatura; decisões e avaliação são humanas.
+- Em falha de conexão, manter a página aberta e tentar salvar novamente; o último estado confirmado permanece no Supabase. Reversão da interface pode manter as colunas adicionais e os dados já registrados.
+
+### Validação e limites
+- Testes de banco em transação revertida: inserção isolada, salvamento, retomada, revisão concorrente, bloqueio de duplicação e acesso indevido, conclusão e edição da decisão; sem registros temporários remanescentes.
+- Conferidas duas candidaturas pré-selecionadas e respectivos dois currículos vinculados, sem reimportação. Nenhuma entrevista real criada como teste.
+- Teste JavaScript com DOM e banco simulados: preparação, início, nove etapas, navegação, salvamento, retomada, conclusão, decisão, comparação e ausência de duplicação.
+- Validação visual e de sessão em navegador real, inclusive celular, permanece sujeita à confirmação de acesso e publicação; o teste simulado não substitui essa homologação.
+
 ## 2026-09-06 — Central de Taxonomia v4.1
 
 ### Objetivo
