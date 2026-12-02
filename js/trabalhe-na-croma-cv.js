@@ -10,7 +10,10 @@ function writeCV(cv){for(const k of fields)$(k).value=cv[k]??'';$('primeiro_empr
 function experience(){$('experiencia').required=!$('primeiro_emprego').checked}
 function lock(value){busy=value;$('save').disabled=value;$('submit').disabled=value;$('foto').disabled=value;$('removePhoto').disabled=value}
 async function saveCV(){
- const data=checked(await supabase.from('recruitment_web_cvs').upsert({user_id:user.id,cv:readCV()},{onConflict:'user_id'}).select('revision').single());
+ const table=supabase.from('recruitment_web_cvs'), cv=readCV();
+ const result=revision==null?await table.insert({user_id:user.id,cv}).select('revision').single():await table.update({cv}).eq('user_id',user.id).eq('revision',revision).select('revision').single();
+ if(result.error)throw new Error('Não foi possível confirmar o currículo. Atualize a página para verificar a versão salva.');
+ const data=checked(result);
  revision=data.revision;$('draftStatus').textContent='Rascunho salvo na sua conta. Você pode voltar depois.';return revision
 }
 function receipt(row){$('cv').hidden=true;$('receipt').hidden=false;$('receiptText').textContent='Sua candidatura para '+row.opening+' foi recebida em '+new Date(row.submitted_at).toLocaleString('pt-BR')+'. Protocolo: '+row.candidate_id;status('Envio confirmado pelo sistema.');$('receipt').scrollIntoView({block:'start'});}
@@ -24,7 +27,7 @@ $('foto').addEventListener('change',async()=>{
  lock(true);
  try{const bmp=await createImageBitmap(f);const c=document.createElement('canvas'),ratio=Math.min(1,480/Math.max(bmp.width,bmp.height));c.width=Math.max(1,Math.round(bmp.width*ratio));c.height=Math.max(1,Math.round(bmp.height*ratio));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);bmp.close();const result=c.toDataURL('image/jpeg',.75);if(result.length>350000)throw new Error('Foto muito grande.');photo=result;showPhoto();$('draftStatus').textContent='Foto pronta. Salve o rascunho.';}catch{$('draftStatus').textContent='Não foi possível processar a foto.';}finally{lock(false)}
 });
-$('save').onclick=async()=>{if(busy)return;lock(true);try{await saveCV()}catch{$('draftStatus').textContent='Não foi possível confirmar o rascunho. Tente novamente.'}finally{lock(false)}};
+$('save').onclick=async()=>{if(busy)return;lock(true);try{await saveCV()}catch(error){$('draftStatus').textContent=error.message}finally{lock(false)}};
 $('cv').addEventListener('submit',async event=>{
  event.preventDefault();if(busy||!opening)return;
  if(!$('ack').checked){status('Leia as informações sobre a candidatura e marque a confirmação.');$('ack').focus();return}
