@@ -32,7 +32,7 @@ compatível; atalhos de edição e nova campanha no Marketing existente.
 
 ## Limitações
 Não há novos esquemas de aprovação, calendário, métricas nem publicação automática.
-Os estados são os atualmente registrados no Marketing. Google Docs vinculados
+Os estados são os atualmente registrados no Marketing. A arte PNG aprovada da S100 foi vinculada ao registro existente em 01/12/2026, sem alterar os seis materiais anteriores. Google Docs vinculados
 não são arquivos finais de imagem ou vídeo. Compartilhar mídias armazenadas
 no Drive depende das permissões e do download prévio no próprio Drive.
 Uma eventual migração para tabelas normalizadas pertence a outra fase.
@@ -57,3 +57,6 @@ registros anteriores em marketing_campaigns_v1 e as tabelas do cadastro de produ
 - Teste simulado com produto S100, campanha vinculada, arte pronta e roteiro pendente: 2 peças e 1 foto renderizadas corretamente; aprovação e acesso ao Marketing respeitados.
 - Compartilhamento simulado de arquivo privado do Drive não incluiu o link privado na mensagem enviada.
 - Teste autenticado em navegador real, regressão de salvamento e implantação ainda não comprovados.
+
+## Atualização do piloto S100
+O arquivo aprovado **S100 - Arte piloto aprovada - sem preco.png** (Google Drive, acesso privado) foi vinculado ao registro existente `marketing_campaigns_v1`, na campanha S100, como peça `pronto`, identificador `s100-arte-piloto-aprovada-sem-preco-20261018`. Verificação pós-gravação: 7 materiais, sendo 6 originais e 1 novo, sem duplicatas; demais dados do produto e Bling não modificados. A peça é acessível pelo link Drive; não é transferida automaticamente para redes sociais. Em eventual reversão, remover apenas a peça de ID acima; não apagar a campanha.
