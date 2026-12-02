@@ -1,0 +1,10 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trabalhe na Croma</title><link rel="stylesheet" href="/css/trabalhe-na-croma.css"></head><body><main><a href="/">← Croma</a><h1>Trabalhe na Croma</h1><p>Conheça as vagas disponíveis. Você pode consultar as condições antes de entrar na sua conta.</p><p id="status" role="status">Consultando vagas…</p><div id="vagas"></div><a class="button secondary" href="/minha-conta/curriculo/">Meu currículo</a></main><script type="module">
+import {supabase} from '/js/croma-supabase.js';
+const status=document.getElementById('status'), area=document.getElementById('vagas');
+try {
+ const {data,error}=await supabase.from('recruitment_web_openings').select('opening,conditions').eq('published',true).order('opening');
+ if(error)throw error;
+ status.textContent=data.length?'Escolha uma vaga para se candidatar.':'Não há vagas abertas no momento.';
+ for(const row of data){const section=document.createElement('section'),h=document.createElement('h2'),p=document.createElement('p'),a=document.createElement('a');h.textContent=row.opening;p.textContent=row.conditions;p.className='preserve';a.textContent='Quero me candidatar';a.className='button';a.href='/minha-conta/curriculo/?vaga='+encodeURIComponent(row.opening);section.append(h,p,a);area.append(section);}
+}catch{status.textContent='Não foi possível consultar as vagas. Atualize a página e tente novamente.';}
+</script></body></html>
