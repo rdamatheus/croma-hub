@@ -2,6 +2,7 @@
 // Create it with initdb -U croma_fixture, listen only on 127.0.0.1 and set
 // CROMA_PG_TEST_PORT, CROMA_PG_CLIENT_MODULE (pg@8.16.3) and CROMA_CHROMIUM_BIN.
 // The browser cannot contact production or transmit a WhatsApp message.
+// Set CROMA_CHECKOUT_SCENARIO=lost-response to exercise a retry after commit.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -43,7 +44,8 @@ const stateSql=`SELECT (select count(*) from orders)::int orders,
  (select status from orders limit 1) status`;
 const inspect=async()=> (await observer.query(stateSql)).rows[0];
 const expected={orders:1,items:1,reservations:1,status:'aguardando_pagamento'};
-const ref='croma-two-tabs-fixture';
+const lostResponse=process.env.CROMA_CHECKOUT_SCENARIO==='lost-response';
+const ref=lostResponse?'croma-lost-response-fixture':'croma-two-tabs-fixture';
 const stub=`
 export const getSessionUser=async()=>({id:'test-user'}),getCustomerContext=async()=>({customerId:'test-client',customer:{}}),requireUser=async()=>null,onlyDigits=s=>s.replace(/[^0-9]/g,'');
 export const supabase={from(){return{select(){return this},eq(){return this},maybeSingle:async()=>({data:null})}},functions:{invoke:async()=>({data:{enabled:false}})},async rpc(name,args){return (await fetch('/__fixture/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})})).json()}};
@@ -79,12 +81,15 @@ async function tab(client,tag){
     const {name,args}=route.request().postDataJSON();
     assert.equal(name,'checkout_active_cart');
     assert.deepEqual([args.p_checkout_reference,args.p_fulfillment,args.p_payment_method],[ref,'retirada','pix']);
-    calls.push({tag});
+    const attempt={tag};
+    calls.push(attempt);
     const {rows}=await client.query('select * from public.checkout_active_cart($1,$2,$3)',[ref,'retirada','pix']);
     // First response deliberately waits for COMMIT; the second waits on the cart lock.
-    if(tag==='first')await committed;
+    if(!lostResponse&&tag==='first')await committed;
     assert.deepEqual(await inspect(),expected);
-    calls.find(x=>x.tag===tag).order=rows[0];
+    attempt.order=rows[0];
+    // The database already committed; drop only the HTTP response.
+    if(lostResponse&&calls.length===1)return await route.abort('connectionreset');
     body=JSON.stringify({data:rows});
    }catch(err){httpErrors.push(err.message);body=JSON.stringify({error:{message:err.message}});}
   } else return route.fulfill({status:204,body:''});
@@ -104,6 +109,30 @@ async function tab(client,tag){
   await observer.query(read('supabase/migrations/20261024023431_checkout_orders_await_payment_before_confirmation.sql'));
   await observer.query(read('supabase/migrations/20261130123000_checkout_return_existing_order_after_cart_lock.sql'));
   browser=await chromium.launch({executablePath:process.env.CROMA_CHROMIUM_BIN||undefined,args:['--no-sandbox']});
+  if(lostResponse){
+   const a=await tab(first,'retry');
+   await a.locator('#finish').click();
+   await a.waitForFunction(()=>window.waEvents.some(x=>x[0]==='closed')&&!document.querySelector('#finish').disabled);
+   assert.equal(calls.length,1);
+   assert.ok(calls[0].order?.order_id);
+   assert.deepEqual(await inspect(),expected);
+   assert.deepEqual(await a.evaluate(()=>window.waEvents),[['placeholder'],['closed']]);
+   assert.equal(await a.evaluate(()=>CromaCart.read().length),1);
+   await a.locator('#finish').click();
+   await a.waitForFunction(()=>window.waEvents.some(x=>x[0]==='navigate'));
+   assert.equal(calls.length,2);
+   assert.deepEqual(calls[1].order,calls[0].order);
+   assert.deepEqual(await inspect(),expected);
+   const events=await a.evaluate(()=>window.waEvents);
+   assert.deepEqual(events.map(e=>e[0]),['placeholder','closed','placeholder','navigate']);
+   const url=new URL(events[3][1]);
+   assert.equal(url.host,'wa.me');
+   assert.ok(url.searchParams.get('text').includes(calls[0].order.order_code));
+   assert.deepEqual([httpErrors,errors,disallowed],[[],[],[]]);
+   const pg=(await observer.query('SHOW server_version')).rows[0].server_version;
+   console.log(`PASS: response lost after commit in PostgreSQL ${pg}; Chromium retry returned the original order, with one item, one reservation and one simulated WhatsApp navigation.`);
+   return;
+  }
   const [a,b]=await Promise.all([tab(first,'first'),tab(second,'second')]);
   await first.query('BEGIN ISOLATION LEVEL READ COMMITTED');
   await a.locator('#finish').click();
