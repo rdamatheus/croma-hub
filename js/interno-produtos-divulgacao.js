@@ -57,7 +57,7 @@ if (detailMode) {
       return { href, label: 'Abrir pasta no Drive', kind: 'folder', file: false };
     }
     if (url.hostname === 'drive.google.com' && path.includes('/file/d/')) {
-      return { href, label: 'Abrir arquivo no Drive', kind: 'drive-file', file: true };
+      return { href, label: 'Abrir no Drive para baixar', kind: 'drive-file', file: true };
     }
     if (/\.(png|jpe?g|webp|avif|gif|mp4|webm|pdf)$/.test(path)) {
       return { href, label: 'Visualizar arquivo', kind: 'direct-file', file: true };
@@ -108,7 +108,7 @@ if (detailMode) {
           const suffix = blob.type === 'video/mp4' ? '.mp4' :
             blob.type === 'video/webm' ? '.webm' :
             blob.type === 'image/jpeg' ? '.jpg' :
-            blob.type === 'image/png' ? '.png' : '.webp';
+            blob.type === 'image/png' ? '.png' : blob.type === 'application/pdf' ? '.pdf' : '.webp';
           const file = new File([blob], 'croma-divulgacao' + suffix, { type: blob.type });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ title: payload.title, text: payload.text, files: [file] });
@@ -156,6 +156,27 @@ if (detailMode) {
       message('A imagem foi aberta em outra guia para salvar pelo navegador.');
     }
   }
+  async function downloadAsset(asset, resource) {
+    try {
+      const response = await fetch(resource.href);
+      if (!response.ok) throw new Error('Download indisponível');
+      const blob = await response.blob();
+      const path = new URL(resource.href).pathname.toLowerCase();
+      const extension = path.match(/\.(png|jpe?g|webp|avif|gif|mp4|webm|pdf)$/)?.[0] || '.bin';
+      const objectUrl = URL.createObjectURL(blob);
+      const a = element('a');
+      a.href = objectUrl;
+      a.download = 'croma-divulgacao-' + (asset.id || 'material').replace(/[^a-z0-9-]/gi, '') + extension;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      message('Download do material iniciado.');
+    } catch {
+      window.open(resource.href, '_blank', 'noopener');
+      message('Material aberto em outra guia para baixar pelo navegador.');
+    }
+  }
   function cardHeading(title, supporting) {
     const block = element('div', 'divulgacao-section-heading');
     block.append(element('h3', '', title));
@@ -201,10 +222,11 @@ if (detailMode) {
     }
     const actions = element('div', 'divulgacao-actions');
     if (resource) link(actions, resource.label, resource.href);
+    if (resource?.kind === 'direct-file') action(actions, 'Baixar mídia', () => downloadAsset(asset, resource));
     if (canva) link(actions, 'Abrir no Canva', canva.href);
     if (asset.published_url) link(actions, 'Ver publicação registrada', asset.published_url);
     if (ready && asset.caption) action(actions, 'Copiar legenda', () => copy(asset.caption));
-    if (ready && (asset.caption || resource?.file)) action(actions, 'Compartilhar', () => share(asset, resource));
+    if (ready && (asset.caption || resource?.file)) action(actions, resource?.file ? 'Compartilhar' : 'Compartilhar legenda', () => share(asset, resource));
     card.append(actions);
     return card;
   }
