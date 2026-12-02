@@ -38,10 +38,10 @@ no Drive depende das permissões e do download prévio no próprio Drive.
 Uma eventual migração para tabelas normalizadas pertence a outra fase.
 
 ## Validação e aceite
-- [ ] Sintaxe JS e DOM da aba
-- [ ] Consultas somente leitura nos cadastros existentes
-- [ ] Campanha S100 e estados conferidos com os dados reais
-- [ ] Links para Nova campanha / Editar campanha
+- [x] Sintaxe JS e identificadores DOM conferidos na branch
+- [x] Consultas somente leitura conferidas em revisão estática
+- [x] Cadastro da S100, seis peças e seus estados consultados no Supabase (sem mutação)
+- [x] Rotas de Nova campanha / Editar campanha verificadas em teste simulado
 - [ ] Download de foto e cópia da legenda
 - [ ] Controle de acesso owner/manager
 - [ ] Nenhuma mudança no indicador de edição não salva do produto
@@ -51,3 +51,9 @@ Uma eventual migração para tabelas normalizadas pertence a outra fase.
 ## Implantação
 Não disponibilizar até haver validação suficiente. Preservar integralmente os
 registros anteriores em marketing_campaigns_v1 e as tabelas do cadastro de produto.
+
+## Evidências iniciais de validação
+- Sintaxe dos dois módulos JavaScript analisada sem erros.
+- Teste simulado com produto S100, campanha vinculada, arte pronta e roteiro pendente: 2 peças e 1 foto renderizadas corretamente; aprovação e acesso ao Marketing respeitados.
+- Compartilhamento simulado de arquivo privado do Drive não incluiu o link privado na mensagem enviada.
+- Teste autenticado em navegador real, regressão de salvamento e implantação ainda não comprovados.
