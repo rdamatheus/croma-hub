@@ -97,8 +97,33 @@ if (detailMode) {
   async function share(asset, resource) {
     const payload = { title: asset.title || 'Divulgação Croma' };
     if (asset.caption) payload.text = asset.caption;
-    if (resource?.file) payload.url = resource.href;
-    if (!payload.text && !payload.url) return;
+    // Links privados do Drive nunca são compartilhados automaticamente com clientes.
+    if (resource?.kind === 'direct-file') payload.url = resource.href;
+    if (resource?.kind === 'direct-file' && typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' && typeof File === 'function') {
+      try {
+        const response = await fetch(resource.href);
+        if (response.ok) {
+          const blob = await response.blob();
+          const suffix = blob.type === 'video/mp4' ? '.mp4' :
+            blob.type === 'video/webm' ? '.webm' :
+            blob.type === 'image/jpeg' ? '.jpg' :
+            blob.type === 'image/png' ? '.png' : '.webp';
+          const file = new File([blob], 'croma-divulgacao' + suffix, { type: blob.type });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: payload.title, text: payload.text, files: [file] });
+            message('Arquivo enviado à opção de compartilhamento do dispositivo.');
+            return;
+          }
+        }
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    if (!payload.text && !payload.url) {
+      message('Abra o arquivo no Drive e faça o download para compartilhar a mídia.', true);
+      return;
+    }
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share(payload);
@@ -166,7 +191,9 @@ if (detailMode) {
       const caption = element('p', 'divulgacao-caption', asset.caption);
       card.append(caption);
     }
-    if (!resource?.file && !canva?.file) {
+    if (resource?.kind === 'drive-file') {
+      card.append(element('p', 'divulgacao-hint', 'Arquivo do Drive: abra e baixe a mídia para compartilhar. O link pode ser privado.'));
+    } else if (!resource?.file && !canva?.file) {
       card.append(element('p', 'divulgacao-hint', 'Nenhum arquivo final de imagem ou vídeo está vinculado a esta peça; o link disponível pode ser apenas um briefing ou roteiro.'));
     }
     if (!ready) {
