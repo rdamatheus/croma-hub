@@ -14,12 +14,20 @@
 .approved-art-link,.approved-art-link picture,.approved-art-link img{display:block;width:100%;height:auto}
 .approved-art-search{padding:0 0 24px}.approved-art-search .home2-search{margin:20px auto 0}
 .campaign-accessible-title{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.home2-other-active{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.home2-campaign-carousel{scroll-margin-top:110px}
+.home2-main [data-campaign-slide][hidden],.home2-main .home2-campaign-controls[hidden],.home2-main section[hidden]{display:none!important}
+.home2-campaign-controls{display:flex;justify-content:center;align-items:center;gap:10px;padding:6px 12px;background:#f7f5f1;color:#262238}
+.home2-campaign-controls button{width:44px;height:44px;border-radius:50%;border:1px solid #d4c9e2;background:#fff;color:#322276;font-size:21px;cursor:pointer;flex:none}
+.home2-campaign-controls button:focus-visible{outline:2px solid #322276;outline-offset:2px}
+.home2-campaign-controls [role=status]{max-width:32rem;text-align:center;font-size:.875rem;font-weight:700}
+.home2-campaign-carousel .home2-other-campaign{min-height:min(420px,49vw);display:grid;align-content:center}
+.home2-campaign-carousel .home2-other-copy{width:min(100%,72rem);margin:auto;padding:clamp(24px,6vw,80px);box-sizing:border-box}
+@media(max-width:620px){.home2-campaign-carousel .home2-other-campaign{min-height:300px}}
 .home2-other-campaign{overflow:hidden;border:1px solid var(--h-line);border-radius:24px;background:#fff}
 .home2-other-campaign picture,.home2-other-campaign img{display:block;width:100%}
 .home2-other-campaign img{height:auto}
 .home2-other-copy{padding:20px}
-.home2-other-copy h3{margin:0 0 8px}
+.home2-other-copy h2{margin:0 0 8px}
 .home2-other-copy p{margin:0 0 12px;line-height:1.5}
 .home2-other-copy a{display:inline-flex;min-height:44px;align-items:center;color:var(--h-blue);font-weight:800;text-decoration:underline}
 </style></head>
@@ -27,6 +35,12 @@
   <header class="site-header"></header>
 
   <main class="home2-main">
+    <section class="home2-campaign-carousel" id="home2CampaignCarousel" aria-label="Destaque da Croma">
+      <div class="home2-campaign-controls" hidden>
+        <button type="button" aria-label="Campanha anterior">‹</button>
+        <span role="status" aria-live="polite"></span>
+        <button type="button" aria-label="Próxima campanha">›</button>
+      </div>
     <section class="home2-hero" id="inicio">
       <div class="home2-shell home2-hero-grid">
         <div class="home2-hero-copy">
@@ -45,6 +59,8 @@
           <a href="#destaques">Ver destaques</a>
         </aside>
       </div>
+    </section>
+
     </section>
 
     <section class="home2-trust" aria-label="Como comprar na Croma">
@@ -111,6 +127,6 @@
   </footer>
 
   <script src="/js/service-header.js?v=20260929-1" defer></script>
-  <script type="module" src="/js/home-v2.js?v=20261130-outras-campanhas"></script>
+  <script type="module" src="/js/home-v2.js?v=20261202-carrossel-campanhas"></script>
 </body>
 </html>
