@@ -9,6 +9,8 @@ const candidate=(id,title,attrs={})=>({id,title,placement:'home_promo',active:tr
 const rows=[
  candidate('hero','Sua empresa precisa aparecer.',{placement:'home_hero',image_desktop_url:'/hero.svg',image_mobile_url:'/mobile.svg'}),
  candidate('active','Outros presentes',{image_desktop_url:'/card.svg',image_mobile_url:'/card-mobile.svg',subtitle:'Caneca térmica e chaveiro com foto.',target_url:'/#orcamento',cta_label:'Solicitar orçamento'}),
+ candidate('text-only','Kits para presente',{image_desktop_url:null,image_mobile_url:null,target_url:'/#orcamento'}),
+ candidate('duplicate-active','OUTROS PRESENTES'),
  candidate('same-title','SUA EMPRESA PRECISA APARECER'),
  candidate('same-art','Título alternativo',{image_desktop_url:'/hero.svg'}),
  candidate('expired','Não mostrar vencida',{ends_at:'2001-01-01T00:00:00Z'}),
@@ -38,19 +40,35 @@ const rows=[
    else if(u.pathname==='/js/commercial-areas-data.js')body='export const loadCommercialAreas=async()=>[];export const loadCommercialArea=async()=>null;';
    return route.fulfill({body,contentType});
   });
-  await page.goto('http://croma.test/#promocoes');
+  await page.goto('http://croma.test/');
   await page.waitForFunction(()=>!document.querySelector('#home2Areas').textContent.includes('Carregando'));
   const section=page.locator('#promocoes');
-  assert.equal(await section.getByRole('heading',{name:'Promoções, temas e oportunidades em destaque.'}).count(),1);
+  assert.equal(await section.count(),1);
   if(fixture.data.length){
-   await section.getByRole('heading',{name:'Outros presentes'}).waitFor();
-   assert.deepEqual(await section.locator('article h3').allTextContents(),['Outros presentes']);
-   assert.equal(await section.getByRole('link',{name:'Solicitar orçamento'}).getAttribute('href'),'http://croma.test/#orcamento');
+   const next=section.getByRole('button',{name:'Próxima campanha'});
+   const prev=section.getByRole('button',{name:'Campanha anterior'});
+   await next.waitFor();
    assert.equal(await page.locator('.home2-hero.approved-art').count(),1);
+   assert.equal(await page.locator('.home2-hero.approved-art').isVisible(),true);
    assert.match(await page.locator('.home2-hero picture img').evaluate(x=>x.currentSrc),fixture.width<620?/mobile\.svg$/:/hero\.svg$/);
+   assert.deepEqual(await section.locator('article h2').allTextContents(),['Outros presentes','Kits para presente']);
+   await next.click();
+   await section.getByRole('heading',{name:'Outros presentes'}).waitFor();
+   assert.equal(await page.locator('.home2-hero.approved-art').isVisible(),false);
+   assert.equal(await section.getByRole('link',{name:'Solicitar orçamento'}).getAttribute('href'),'http://croma.test/#orcamento');
+   assert.equal(await page.locator('form[role="search"]').isVisible(),true);
+   await next.press('Enter');
+   await section.getByRole('heading',{name:'Kits para presente'}).waitFor();
+   await prev.click();
+   await section.getByRole('heading',{name:'Outros presentes'}).waitFor();
+   await page.evaluate(()=>location.hash='#promocoes');
+   await prev.click();
+   await page.reload();
+   await section.getByRole('heading',{name:'Outros presentes'}).waitFor();
   } else {
    assert.equal(await section.locator('.home2-other-campaign').count(),0);
    assert.match(await section.textContent(),/Vitrine Croma/);
+   assert.equal(await page.getByRole('button',{name:'Próxima campanha'}).count(),0);
   }
   assert.deepEqual(errors,[]);
   await page.close();
