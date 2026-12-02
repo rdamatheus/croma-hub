@@ -62,3 +62,27 @@ $('campaignAssets').addEventListener('click',async e=>{
   try{await navigator.clipboard.writeText(a.caption||'');message('Legenda copiada.')}catch{message('Não foi possível copiar a legenda automaticamente.',true)}
 });
 try{const loaded=await loadModuleState(KEY,[]);campaigns=Array.isArray(loaded)?loaded:[];render()}catch(error){message('Não foi possível carregar campanhas: '+error.message,true)}
+
+// Abre a mesma biblioteca a partir da ficha do produto, sem criar registros duplicados.
+const deepLink=new URLSearchParams(location.search);
+if(deepLink.get('aba')==='campaigns'){
+  document.querySelectorAll('.tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='campaigns'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='campaigns'));
+  const campaignId=deepLink.get('campanha');
+  const productId=deepLink.get('produto');
+  if(campaignId){
+    const selected=findCampaign(campaignId);
+    if(selected)editCampaign(selected);
+    else message('Campanha não encontrada nos registros atuais.',true);
+  }else if(productId&&/^[a-f0-9-]{36}$/i.test(productId)){
+    const {data,error}=await supabase.from('products').select('id,nome,slug').eq('id',productId).maybeSingle();
+    if(error)message('Não foi possível consultar o produto: '+error.message,true);
+    else if(data){
+      productMatches=[data];
+      $('campaignProduct').value=data.nome;
+      $('campaignProducts').innerHTML='<option value="'+esc(data.nome)+'"></option>';
+      $('campaignFormTitle').textContent='Nova campanha vinculada a '+data.nome;
+    }else message('Produto não encontrado para vincular à campanha.',true);
+  }
+}
+
