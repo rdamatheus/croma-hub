@@ -226,7 +226,7 @@ if (detailMode) {
     if (canva) link(actions, 'Abrir no Canva', canva.href);
     if (asset.published_url) link(actions, 'Ver publicação registrada', asset.published_url);
     if (ready && asset.caption) action(actions, 'Copiar legenda', () => copy(asset.caption));
-    if (ready && (asset.caption || resource?.file)) action(actions, resource?.file ? 'Compartilhar' : 'Compartilhar legenda', () => share(asset, resource));
+    if (ready && (asset.caption || resource?.file)) action(actions, resource?.kind === 'direct-file' ? 'Compartilhar mídia' : 'Compartilhar legenda', () => share(asset, resource));
     card.append(actions);
     return card;
   }
