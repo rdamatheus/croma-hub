@@ -46,7 +46,7 @@ function bannerIsCurrent(row,now=Date.now()){
   if(!row?.active)return false;
   const starts=row.starts_at?Date.parse(row.starts_at):null;
   const ends=row.ends_at?Date.parse(row.ends_at):null;
-  return (!starts||starts<=now)&&(!ends||ends>now);
+  return (starts===null||Number.isFinite(starts)&&starts<=now)&&(ends===null||Number.isFinite(ends)&&ends>now);
 }
 async function renderActiveBanner(){
   const {data:rows,error}=await supabase.from('site_banners').select('id,eyebrow,title,subtitle,image_desktop_url,image_mobile_url,cta_label,target_type,target_ref,target_url,display_order,active,starts_at,ends_at').eq('placement','home_hero').eq('active',true).order('display_order').limit(12);
@@ -133,26 +133,55 @@ function sameHomeHero(row,hero){
   return row.id===hero.id||sameTitle||[row.image_desktop_url,row.image_mobile_url].map(publicPromotionUrl).some(url=>url&&images.includes(url));
 }
 async function renderOtherCampaigns(){
-  const root=document.querySelector('#home2OtherCampaigns');
-  if(!root)return;
+  const root=document.querySelector('#home2CampaignCarousel');
+  const hero=root?.querySelector('.home2-hero');
+  if(!hero)return;
   const {data,error}=await supabase.from('site_banners').select('id,placement,title,subtitle,image_desktop_url,image_mobile_url,cta_label,target_url,active,starts_at,ends_at').eq('placement','home_promo').eq('active',true).order('display_order').limit(16);
   if(error){console.warn('home_promotions_error',error);return}
-  const seen=new Set();
+  const seen=[];
   const cards=[];
   for(const row of data||[]){
-    if(row.placement!=='home_promo'||[row.starts_at,row.ends_at].some(value=>value&&!Number.isFinite(Date.parse(value)))||!bannerIsCurrent(row)||!row.title?.trim()||sameHomeHero(row,activeBanner)||seen.has(row.id))continue;
+    if(row.placement!=='home_promo'||[row.starts_at,row.ends_at].some(value=>value&&!Number.isFinite(Date.parse(value)))||!bannerIsCurrent(row)||!row.title?.trim()||sameHomeHero(row,activeBanner)||seen.some(previous=>sameHomeHero(row,previous)))continue;
     const target=publicPromotionUrl(row.target_url);
     if(!target)continue;
-    seen.add(row.id);
+    seen.push(row);
     const desktop=publicPromotionUrl(row.image_desktop_url)||publicPromotionUrl(row.image_mobile_url);
     const mobile=publicPromotionUrl(row.image_mobile_url);
-    cards.push(`<article class="home2-other-campaign">${desktop?`<picture>${mobile?`<source media="(max-width: 620px)" srcset="${esc(mobile)}">`:''}<img src="${esc(desktop)}" loading="lazy" decoding="async" alt=""></picture>`:''}
-    <div class="home2-other-copy"><h3>${esc(row.title)}</h3>${row.subtitle?`<p>${esc(row.subtitle)}</p>`:''}<a href="${esc(target)}">${esc(row.cta_label||'Ver campanha')}</a></div></article>`);
+    cards.push(`<article class="home2-other-campaign" data-campaign-slide hidden aria-label="${esc(row.title)}">${desktop?`<picture>${mobile?`<source media="(max-width: 620px)" srcset="${esc(mobile)}">`:''}<img src="${esc(desktop)}" loading="lazy" decoding="async" alt=""></picture>`:''}
+    <div class="home2-other-copy"><h2>${esc(row.title)}</h2>${row.subtitle?`<p>${esc(row.subtitle)}</p>`:''}<a href="${esc(target)}">${esc(row.cta_label||'Ver campanha')}</a></div></article>`);
     if(cards.length>=8)break;
   }
   if(!cards.length)return;
-  root.classList.add('home2-other-active');
-  root.innerHTML=cards.join('');
+  hero.insertAdjacentHTML('afterend',cards.join(''));
+  const slides=[hero,...root.querySelectorAll('[data-campaign-slide]')];
+  const controls=root.querySelector('.home2-campaign-controls');
+  const buttons=[...controls.querySelectorAll('button')];
+  const status=controls.querySelector('[role="status"]');
+  const search=hero.querySelector('.approved-art-search');
+  if(search)root.after(search);
+  const promoFallback=document.querySelector('#promocoes');
+  if(promoFallback){promoFallback.id='home2CampaignFallback';promoFallback.hidden=true;}
+  root.id='promocoes';
+  root.setAttribute('aria-roledescription','carrossel');
+  root.setAttribute('aria-label','Campanhas da Croma');
+  hero.dataset.campaignSlide='';
+  controls.hidden=false;
+  let index=0;
+  function show(next){
+    index=(next+slides.length)%slides.length;
+    slides.forEach((slide,i)=>{slide.hidden=i!==index});
+    status.textContent=`Campanha ${index+1} de ${slides.length}: ${slides[index].getAttribute('aria-label')||activeBanner?.title||'Destaque da Croma'}`;
+  }
+  buttons[0].addEventListener('click',()=>show(index-1));
+  buttons[1].addEventListener('click',()=>show(index+1));
+  const openPromos=()=>{if(location.hash==='#promocoes')show(1)};
+  addEventListener('hashchange',openPromos);
+  document.addEventListener('click',e=>{
+    const link=e.target.closest?.('a[href]');
+    if(link?.pathname===location.pathname&&link.origin===location.origin&&link.hash==='#promocoes')show(1);
+  });
+  show(location.hash==='#promocoes'?1:0);
+  if(location.hash==='#promocoes')root.scrollIntoView({block:'start'});
 }
 
 function renderAreas(areas){
