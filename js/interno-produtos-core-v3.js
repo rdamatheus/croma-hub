@@ -219,7 +219,11 @@ function rebuildMaps(){
 function handleListLoadError(error){
   console.error('Falha ao carregar produtos/serviços',error);
   if($('#productCount'))$('#productCount').textContent='Falha ao carregar';
-  if($('#productList'))$('#productList').innerHTML='<p class="status bad">Não foi possível carregar os itens. Tente novamente.</p>';
+  const list=$('#productList');
+  if(list){
+    list.innerHTML='<p class="status bad">Não foi possível carregar os itens. Verifique a conexão e tente novamente.</p><button type="button" class="btn light" id="retryProductList">Tentar novamente</button>';
+    $('#retryProductList')?.addEventListener('click',()=>loadListMode().catch(handleListLoadError));
+  }
 }
 function applyListRows(rows){
   products=rows.map(r=>({
@@ -238,14 +242,15 @@ function applyListRows(rows){
 async function loadListPage(){
   if(detailMode)return;
   const seq=++listLoadSeq;if($('#productCount'))$('#productCount').textContent='Carregando itens…';
-  const {data,error}=await supabase.rpc('internal_products_catalog_page',{
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);
+  const {data,error}=await Promise.resolve(supabase.rpc('internal_products_catalog_page',{
     p_search:($('#productSearch')?.value||'').trim(),
     p_type:filters.type||'',p_status:filters.status||'',p_category:filters.category||null,p_bling:filters.bling||'',
     p_structure:filters.structure||'',p_production:filters.production||'',p_stock:filters.stock||'',p_brand:filters.brand||'',
     p_supplier:filters.supplier||null,p_content:filters.content||'',p_scope:filters.scope||'',
     p_offset:(uiPage-1)*UI_PAGE_SIZE,p_limit:UI_PAGE_SIZE
-  });
-  if(error)throw error;if(seq!==listLoadSeq)return;
+  }).abortSignal(controller.signal)).finally(()=>clearTimeout(timer));
+  if(seq!==listLoadSeq)return;if(error)throw error;
   const rows=data||[];
   if(!rows.length&&uiPage>1){uiPage=1;return loadListPage();}
   if(rows.length){totalFiltered=Number(rows[0].total_count||0);totalProducts=Number(rows[0].overall_count||totalProducts||0);}
@@ -254,6 +259,7 @@ async function loadListPage(){
 }
 async function loadListMode(){
   if($('#productCount'))$('#productCount').textContent='Carregando itens…';
+  const initialList=loadListPage().catch(handleListLoadError);
   const results=await Promise.allSettled([
     fetchAll(()=>supabase.from('catalog_categories').select('id,nome,parent_id,ordem,catalog_scope,ativo').order('ordem').order('nome')),
     fetchAll(()=>supabase.from('suppliers').select('id,name,active').eq('active',true).order('name')),
@@ -262,7 +268,7 @@ async function loadListMode(){
   categories=results[0].status==='fulfilled'?results[0].value:[];
   suppliers=results[1].status==='fulfilled'?results[1].value:[];
   if(results[2].status==='fulfilled'&&!results[2].value.error)brandOptions=(results[2].value.data||[]).map(x=>x.brand).filter(Boolean);
-  refreshFilters();await loadListPage();
+  refreshFilters();await initialList;if(products.length){rebuildMaps();renderList();}
 }
 
 function prepareDetailMode(){if(!detailMode)return;document.body.classList.add('product-detail-mode');$('#importCard')?.remove();const listCard=$('#productList')?.closest('.card');if(listCard)listCard.style.display='none';const editor=$('#editor');if(editor&&!editor.querySelector('.products-detail-back')){const back=document.createElement('a');back.className='btn light products-detail-back';back.href='/interno/produtos/';back.textContent='← Voltar para produtos';editor.prepend(back);}}
@@ -456,4 +462,4 @@ async function importBling(){const input=$('#blingImportCode'),button=$('#import
 $('#importBling')?.addEventListener('click',importBling);$('#blingImportCode')?.addEventListener('keydown',e=>{if(e.key==='Enter')importBling();});if(session.profile?.role!=='owner')$('#importCard')?.querySelectorAll('input,button').forEach(x=>x.disabled=true);
 
 injectStyles();
-if(detailMode){prepareDetailMode();loadDetailMode().catch(e=>{console.error('Falha ao carregar ficha do item',e);const status=$('#status');if(status){status.className='status bad';status.textContent='Não foi possível carregar esta ficha. Volte para a lista e tente novamente.';}});}else{buildWorkspace();bindListEvents();loadListMode().catch(e=>{console.error('Falha ao carregar produtos/serviços',e);if($('#productCount'))$('#productCount').textContent='Falha ao carregar';if($('#productList'))$('#productList').innerHTML='<p class="status bad">Não foi possível carregar os itens. Atualize a página e tente novamente.</p>';});}
+if(detailMode){prepareDetailMode();loadDetailMode().catch(e=>{console.error('Falha ao carregar ficha do item',e);const status=$('#status');if(status){status.className='status bad';status.textContent='Não foi possível carregar esta ficha. Volte para a lista e tente novamente.';}});}else{buildWorkspace();bindListEvents();loadListMode().catch(handleListLoadError);}
