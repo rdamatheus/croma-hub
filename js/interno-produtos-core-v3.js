@@ -268,7 +268,7 @@ async function loadListMode(){
   categories=results[0].status==='fulfilled'?results[0].value:[];
   suppliers=results[1].status==='fulfilled'?results[1].value:[];
   if(results[2].status==='fulfilled'&&!results[2].value.error)brandOptions=(results[2].value.data||[]).map(x=>x.brand).filter(Boolean);
-  refreshFilters();await initialList;if(products.length){rebuildMaps();renderList();}
+  refreshFilters();await initialList;if(products.length&&$('#productCount')?.textContent!=='Falha ao carregar'){rebuildMaps();renderList();}
 }
 
 function prepareDetailMode(){if(!detailMode)return;document.body.classList.add('product-detail-mode');$('#importCard')?.remove();const listCard=$('#productList')?.closest('.card');if(listCard)listCard.style.display='none';const editor=$('#editor');if(editor&&!editor.querySelector('.products-detail-back')){const back=document.createElement('a');back.className='btn light products-detail-back';back.href='/interno/produtos/';back.textContent='← Voltar para produtos';editor.prepend(back);}}
@@ -457,6 +457,28 @@ async function save(){
   }catch(e){console.error(e);if(status){status.className='status bad';status.textContent=e?.message||'Não foi possível salvar o item.';}}
 }
 $('#save')?.addEventListener('click',save);
+async function auditBlingStructure(){
+  const button=$('#auditBlingStructure'),status=$('#auditBlingStatus');
+  if(!button||!status)return;
+  if(!currentProduct?.bling_product_id){status.textContent='Este cadastro ainda não está vinculado ao Bling.';return;}
+  if(dirty){status.textContent='Salve ou descarte as alterações locais antes de conferir.';return;}
+  button.disabled=true;status.className='status';status.textContent='Consultando o Bling…';
+  try{
+    const slug=currentProduct.product_type==='servico'?'bling-service-auto-sync':'bling-product-auto-sync';
+    const {data,error}=await supabase.functions.invoke(slug,{body:{action:'audit_structure',product_id:currentProduct.id}});
+    if(error)throw error;
+    if(data?.ok!==true||data?.read_only!==true||typeof data.structure_matches!=='boolean')throw new Error('Resposta de auditoria inválida.');
+    const f=data.format||{},p=data.parent||{},c=data.components||{};
+    status.className='status '+(data.structure_matches?'ok':'bad');
+    status.textContent=(data.structure_matches?'Estrutura conferida: os dois sistemas coincidem.':'Divergência estrutural encontrada. Nenhum cadastro foi alterado.')+
+      ' Formato: '+(f.local||'—')+' / '+(f.bling||'—')+
+      ' | Pai: '+(p.local_bling_id||'—')+' / '+(p.bling_parent_id||'—')+
+      ' | Componentes: '+(c.local?.length??0)+' / '+(c.bling?.length??0)+'.';
+  }catch(e){console.error('Falha na auditoria Bling',e);status.className='status bad';status.textContent='Não foi possível conferir o Bling. Verifique a conexão e tente novamente.';}
+  finally{button.disabled=false;}
+}
+$('#auditBlingStructure')?.addEventListener('click',auditBlingStructure);
+
 
 async function importBling(){const input=$('#blingImportCode'),button=$('#importBling'),status=$('#importStatus'),code=input?.value.trim();if(!code){if(status){status.className='status bad';status.textContent='Informe o código ou ID no Bling.';}return;}if(button)button.disabled=true;try{const{data,error}=await supabase.functions.invoke('bling-import-product',{body:{code}});if(error)throw error;if(data?.error)throw new Error(data.detail||data.error);await loadListPage();if(status){status.className='status ok';status.textContent='Importação concluída.';}if(input)input.value='';}catch(e){console.error(e);if(status){status.className='status bad';status.textContent='Não foi possível importar.';}}finally{if(button)button.disabled=false;}}
 $('#importBling')?.addEventListener('click',importBling);$('#blingImportCode')?.addEventListener('keydown',e=>{if(e.key==='Enter')importBling();});if(session.profile?.role!=='owner')$('#importCard')?.querySelectorAll('input,button').forEach(x=>x.disabled=true);
