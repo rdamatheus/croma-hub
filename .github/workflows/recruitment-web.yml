@@ -1,0 +1,43 @@
+name: Recruitment web checks
+on:
+  pull_request:
+    paths:
+      - 'trabalhe-na-croma/**'
+      - 'minha-conta/**'
+      - 'cadastro/**'
+      - 'interno/recrutamento/**'
+      - 'js/trabalhe-na-croma-cv.js'
+      - 'supabase/migrations/*trabalhe_na_croma.sql'
+      - 'tests/recruitment-web.sql'
+      - '.github/workflows/recruitment-web.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: recruitment_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Validate SQL with synthetic identities
+        env:
+          PGPASSWORD: local_test_only
+        run: psql -h 127.0.0.1 -U postgres -d recruitment_test -v ON_ERROR_STOP=1 -f tests/recruitment-web.sql
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < js/trabalhe-na-croma-cv.js
+          node --input-type=module --check < interno/recrutamento/site-candidaturas.js
+          node --input-type=module --check < interno/recrutamento/recrutamento.js

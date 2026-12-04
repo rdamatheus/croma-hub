@@ -2,6 +2,8 @@ import {requireStaff} from '/js/interno-auth.js';
 import {supabase} from '/js/croma-supabase.js';
 import {initGuided,attachGuided} from './entrevista-guiada.js?v=20261201';
 
+import {initWebRecruitment,siteApplication} from './site-candidaturas.js';
+
 const el = id => document.getElementById(id);
 const candidates = () => supabase.from('recruitment_candidates');
 const resumes = () => supabase.from('recruitment_resumes');
@@ -95,7 +97,7 @@ async function loadList(reset) {
   el('mais').disabled = true;
   try {
     const start = reset ? 0 : offset;
-    let query = candidates().select('id,nome,vaga,etapa',{count:'exact'}).eq('vaga',vaga);
+    let query = candidates().select('id,nome,vaga,etapa,recruitment_web_applications(candidate_id)',{count:'exact'}).eq('vaga',vaga);
     const etapa = el('filtro').value;
     if (etapa) query = query.eq('etapa',etapa);
     const result = await query.order('created_at').order('id').range(start,start+49);
@@ -105,7 +107,7 @@ async function loadList(reset) {
     if (reset) el('lista').replaceChildren();
     for (const row of rows) {
       const button = document.createElement('button');
-      button.textContent = row.nome + ' · ' + etapas[row.etapa];
+      button.textContent = row.nome + ' · ' + etapas[row.etapa] + (row.recruitment_web_applications?.candidate_id || row.recruitment_web_applications?.length ? ' · Site' : '');
       button.onclick = () => showCandidate(row).catch(report);
       const li = document.createElement('li');
       li.append(button); el('lista').append(li);
@@ -118,13 +120,16 @@ async function loadList(reset) {
 async function showCandidate(row) {
   selected = row;
   el('ficha').hidden = true;
-  const [doc, notes] = await Promise.all([
+  el('webApplication').replaceChildren();
+  const [doc, notes, web] = await Promise.all([
     resumes().select('candidate_id').eq('candidate_id',row.id).maybeSingle(),
-    interviews().select('created_at,observacao').eq('candidate_id',row.id).order('created_at',{ascending:false})
+    interviews().select('created_at,observacao').eq('candidate_id',row.id).order('created_at',{ascending:false}),
+    siteApplication(row.id)
   ]);
   const hasResume = !!checked(doc);
   const history = checked(notes);
   if (selected !== row) return;
+  el('webApplication').replaceChildren(web);
   el('titulo').textContent = row.nome + ' · ' + row.vaga;
   el('etapaAtual').textContent = 'Etapa: ' + etapas[row.etapa];
   el('anexar').hidden = hasResume; el('baixar').hidden = !hasResume;
@@ -298,8 +303,9 @@ try {
   const session = await requireStaff({roles:['owner'],redirect:false});
   if (session) {
     initGuided(session);
-    el('filtro').value = 'pre_selecionada';
+    el('filtro').value = '';
     await loadOpenings();
+    initWebRecruitment();
     el('area').hidden = false; el('status').textContent = '';
   } else { el('status').textContent = 'Acesso restrito ao proprietário. Entre pelo painel interno.'; }
 } catch (error) { report(error); }
