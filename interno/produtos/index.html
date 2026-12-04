@@ -42,7 +42,29 @@
 </section>
 </main>
 <div class="savebar" id="savebar"><span class="dirty clean" id="dirty">Nenhuma alteração pendente</span><button class="btn light" id="discard" type="button">Descartar alterações</button><button class="btn" id="save" type="button">Salvar item</button></div>
-<script type="module" src="/js/interno-produtos-core-v3.js?v=20261022-1"></script>
+<script type="module">
+  const showStartupError = () => {
+    if (!document.body.hidden) return;
+    const panel = document.createElement('main');
+    panel.className = 'shell';
+    const heading = document.createElement('h1');
+    heading.textContent = 'Não foi possível abrir Produtos';
+    const message = document.createElement('p');
+    message.textContent = 'Verifique sua conexão ou entre novamente na área interna.';
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.className = 'btn'; retry.textContent = 'Tentar novamente';
+    retry.onclick = () => location.reload();
+    const back = document.createElement('a');
+    back.href = '/interno/'; back.className = 'btn light'; back.textContent = 'Voltar ao painel';
+    panel.append(heading,message,retry,document.createTextNode(' '),back);
+    document.body.replaceChildren(panel);
+    document.body.hidden = false;
+  };
+  const watchdog = setTimeout(showStartupError, 20000);
+  import('/js/interno-produtos-core-v3.js?v=20261203-2')
+    .catch(error => { console.error('Falha ao iniciar Produtos',error); showStartupError(); })
+    .finally(() => clearTimeout(watchdog));
+</script>
 <script type="module" src="/js/interno-produtos-hotfix-v1.js?v=20260928-1"></script>
 <script type="module" src="/js/interno-produtos-divulgacao.js?v=20261201-1"></script>
 </body></html>
