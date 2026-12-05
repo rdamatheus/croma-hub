@@ -195,3 +195,32 @@ test('conferência nominal de anexos iOS antes da deduplicação e no histórico
  assert.deepEqual(m.unmatchedAttachmentNames([{file_names:'logo.png',body:''}],[{file_name:'logo.png'}]),[]);
  assert.deepEqual(m.unmatchedAttachmentNames([{body:'mensagem sem anexo'}],[]),[]);
 });
+
+test('ZIP grande com diretório separado: leitura por fatias, sem abrir o arquivo inteiro',async()=>{
+ const z=zip('_chat.txt',txt,0),bytes=Buffer.from(await z.arrayBuffer()),end=Buffer.from(bytes.subarray(bytes.length-22));
+ const start=end.readUInt32LE(16),pad=201*1024*1024;
+ end.writeUInt32LE(start+pad,16);
+ const chunk=new Blob([new Uint8Array(1024*1024)]);
+ const huge=new File([bytes.subarray(0,start),...Array(201).fill(chunk),bytes.subarray(start,bytes.length-22),end],'grande.zip');
+ huge.arrayBuffer=()=>{throw Error('Não deve ler o ZIP completo');};
+ await assert.rejects(m.prepare([huge]),/Organizar ZIP em lotes/);
+ const plan=await m.planZipBatches(huge);
+ assert.equal(plan.batches.length,1);assert.equal(plan.batches[0].label,'Mensagens e textos');
+ const r=await m.prepare([huge],{zipBatch:0});
+ assert.equal(r.rows.length,2);assert.equal(await r.files[0].file.text(),txt);
+ await assert.rejects(m.prepare([huge],{zipBatch:9}),/Lote ZIP inválido/);
+});
+test('organização do ZIP prioriza mensagens e sinaliza arquivos individuais acima do limite',async()=>{
+ const entries=[{name:'foto.jpg',blob:new Blob(['foto'])},{name:'_chat.txt',blob:new Blob([txt])},{name:'arte.cdr',blob:new Blob(['arte'])}];
+ const z=new File([await m.buildDownloadZip(entries)],'lotes.zip');
+ const plan=await m.planZipBatches(z);assert.equal(plan.batches.length,2);
+ assert.deepEqual(plan.batches.map(x=>x.count),[1,2]);assert.equal(plan.blocked.length,0);
+ const messages=await m.prepare([z],{zipBatch:0}),media=await m.prepare([z],{zipBatch:1});
+ assert.equal(messages.rows.length,2);assert.equal(media.rows.length,0);assert.equal(media.files.length,2);
+ assert.equal((await m.prepare([z],{zipBatch:0})).rows[0].fingerprint,messages.rows[0].fingerprint);
+ const single=Buffer.from(await zip('grande.pdf','x',8).arrayBuffer());const at=single.readUInt32LE(single.length-22+16);
+ single.writeUInt32LE(m.LIMITS.file+1,at+24);
+ const blocked=new File([single],'bloqueado.zip');const p=await m.planZipBatches(blocked);
+ assert.equal(p.batches.length,0);assert.equal(p.blocked[0].name,'grande.pdf');
+ await assert.rejects(m.prepare([blocked],{zipBatch:0}),/Lote ZIP inválido/);
+});
