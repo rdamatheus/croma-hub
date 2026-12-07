@@ -210,8 +210,10 @@ if (detailMode) {
     const actions = node('div', 'div-actions');
     const edit = anchor('Editar campanha', location.origin + '/interno/marketing/?aba=campaigns&campanha=' + encodeURIComponent(campaign.id));
     const folder = anchor('Abrir Drive', campaign.drive_url);
+    const zip = anchor('Kit completo (ZIP)', campaign.kit_zip_url);
     if (edit) actions.append(edit);
     if (folder) actions.append(folder);
+    if (zip) actions.append(zip);
     wrapper.append(actions);
   }
   function render() {
