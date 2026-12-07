@@ -25,3 +25,12 @@ O salvamento existente agora compara updated_at para evitar sobrescrever altera�
 
 ## Aceite e reversão
 Conferir campanha existente, originais e arquivos, checklist com 63 IDs distintos, estados, links, bloqueio de aprovação, navegação por deep link, persistência e concorrência. Teste real com conta autenticada e celular necessário para homologação. Reverter PR de interface se necessário; dados adicionais permanecem compatíveis com as peças legadas. Não apagar registros anteriores nem arquivos.
+
+
+## Roteiro prático de execução — revisão 07/12/2026
+- A campanha pode armazenar `content_studio.execution_route={version,relative,steps[]}` com ordem estável, fase, dia relativo, canal, título, IDs de peças e tarefas, instrução e legenda específica quando necessário.
+- Sem roteiro específico, a interface deriva uma sequência de revisão e distribuição a partir dos canais/peças existentes. Não cria cópias de arquivos, campanhas ou checklist.
+- A primeira ação pendente e o progresso são calculados; tarefas operacionais usam as situações do checklist e publicações usam `assets[].publication_history`, o histórico já existente. Publicar o mesmo vídeo em canais diferentes exige confirmações distintas. Não se considera um canal publicado pelo status global da peça.
+- O card mostra arquivo, formato, referência de produção, legenda por canal e ação de revisão. Arquivos planejados, links de pastas e carrosséis incompletos não são tratados como material final. Arquivos múltiplos são informados na ordem de postagem, preservando versões anteriores e exigindo nova revisão ao substituir mídia.
+- Registro manual exige confirmação, data/hora e link HTTPS ou evidência, nunca aciona API social. O bloqueio de privacidade, revisão editorial e preço/estoque continua válido. Para peças que exigem conferência comercial, utilizar a ficha Divulgação existente; o roteiro não substitui sua verificação de preço/estoque.
+- Dias relativos são sugestão, não agendamento. Preparar destino comercial antes de usar link, e não publicar dados confidenciais. Revisar no navegador autenticado, incluindo miniaturas privadas com fallback de link.
