@@ -29,10 +29,11 @@ function routeSteps(c){
  })];
 }
 function routeAssets(c,s){return (s.asset_ids||[]).map(id=>(c.assets||[]).find(a=>a.id===id)).filter(Boolean)}
+const isFinalMediaUrl=v=>{const url=safeUrl(v);return /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+(?:\/|$)/.test(url)||(/^https:\/\//i.test(url)&&/\.(png|jpe?g|webp|gif|mp4|mov)(?:[?#]|$)/i.test(url));};
 function routeFiles(a){
- const files=(Array.isArray(a.files)?a.files:[]).filter(f=>safeUrl(f.drive_url||f.url).startsWith('https://'));
+ const files=(Array.isArray(a.files)?a.files:[]).filter(f=>isFinalMediaUrl(f.drive_url||f.url));
  if(files.length)return files.map(f=>({name:f.name||a.title,url:safeUrl(f.drive_url||f.url),kind:f.kind||''}));
- const url=safeUrl(a.drive_url);return url.startsWith('https://')?[{name:a.title,url,kind:''}]:[];
+ const url=safeUrl(a.drive_url);return isFinalMediaUrl(url)?[{name:a.title,url,kind:''}]:[];
 }
 function routeHistory(a,s){return (Array.isArray(a.publication_history)?a.publication_history:[]).find(x=>x.channel===s.channel)}
 function routeState(c,s){
@@ -45,7 +46,7 @@ function routeState(c,s){
  if(!assets.length)return ['Material não localizado','blocked'];
  if(assets.every(a=>routeHistory(a,s)))return ['Publicação registrada','done'];
  if(c.content_studio?.privacy_hold)return ['Bloqueado · revisão de privacidade','blocked'];
- if(assets.some(a=>a.planned_only||!routeFiles(a).length))return ['Produzir arquivo final','blocked'];
+ if(assets.some(a=>a.planned_only||routeFiles(a).length<(String(a.channel).includes('Carrossel')?Number(String(a.format).match(/(\d+)\s*slides/i)?.[1]||1):1)))return ['Produzir / anexar todos os arquivos finais','blocked'];
  if(assets.some(a=>a.requires_price_validation===true))return ['Validar preço e estoque na ficha do produto','blocked'];
  if(assets.some(a=>!['pronto','publicado'].includes(a.status)))return ['Aguardar aprovação da peça','blocked'];
  return ['Pronto para publicar','ready'];
@@ -172,7 +173,7 @@ function render(){
 function resetCampaign(){currentCampaign=null;currentAsset=null;$('campaignForm').reset();$('campaignFormTitle').textContent='Nova campanha vinculada a produto';$('campaignAssetEditor').hidden=true;render()}
 function editCampaign(c){currentCampaign=c.id;currentAsset=null;$('campaignFormTitle').textContent='Editar campanha';$('campaignProduct').value=c.product_name||'';$('campaignTitle').value=c.title||'';$('campaignDrive').value=c.drive_url||'';$('campaignCanva').value=c.canva_url||'';$('campaignNotes').value=c.notes||'';resetAsset();render();$('campaignAssetEditor').scrollIntoView({behavior:'smooth',block:'start'})}
 function resetAsset(){currentAsset=null;$('campaignAssetForm').reset();$('assetStatus').value='rascunho'}
-function editAsset(a){currentAsset=a.id;$('assetTitle').value=a.title||'';$('assetChannel').value=a.channel||'Instagram Feed';$('assetFormat').value=a.format||'';$('assetStatus').value=a.status||'rascunho';$('assetDrive').value=a.drive_url||'';$('assetCanva').value=a.canva_url||'';$('assetDate').value=a.date||'';$('assetPublished').value=a.published_url||'';$('assetCaption').value=a.caption||'';$('assetPublicCaption').value=a.caption_publica||'';$('assetTitle').focus()}
+function editAsset(a){currentAsset=a.id;$('assetTitle').value=a.title||'';$('assetChannel').value=a.channel||'Instagram Feed';$('assetFormat').value=a.format||'';$('assetStatus').value=a.status||'rascunho';$('assetDrive').value=a.drive_url||'';$('assetFinalFiles').value=(a.files||[]).map(f=>f.drive_url||f.url||'').filter(Boolean).join('\n');$('assetCanva').value=a.canva_url||'';$('assetDate').value=a.date||'';$('assetPublished').value=a.published_url||'';$('assetCaption').value=a.caption||'';$('assetPublicCaption').value=a.caption_publica||'';$('assetTitle').focus()}
 async function persist(){if(busy)throw new Error('Outra gravação está em andamento');busy=true;try{if(revision){const {data,error}=await supabase.from('internal_module_state').update({data:campaigns,updated_by:session.user.id,updated_at:new Date().toISOString()}).eq('module_key',KEY).eq('updated_at',revision).select('updated_at').maybeSingle();if(error)throw error;if(!data)throw Error('A biblioteca foi alterada em outra sessão. Recarregue a página antes de salvar.');revision=data.updated_at;}else{await saveModuleState(KEY,campaigns);const {data,error}=await supabase.from('internal_module_state').select('updated_at').eq('module_key',KEY).single();if(error)throw error;revision=data.updated_at;}window.dispatchEvent(new CustomEvent('croma:marketing-campaigns-changed'))}finally{busy=false}}
 async function searchProducts(term){if(term.trim().length<2)return;const {data,error}=await supabase.from('products').select('id,nome,slug').ilike('nome','%'+term.trim().replace(/[%_,]/g,' ')+'%').limit(20);if(error)throw error;productMatches=data||[];$('campaignProducts').innerHTML=productMatches.map(p=>`<option value="${esc(p.nome)}"></option>`).join('')}
 let searchTimer;
@@ -192,10 +193,28 @@ $('campaignAssetForm').addEventListener('submit',async e=>{
   const previous=(c.assets||[]).find(a=>a.id===currentAsset);
   const a={id:previous?.id||crypto.randomUUID(),title:$('assetTitle').value.trim(),channel:$('assetChannel').value,format:$('assetFormat').value.trim(),status:$('assetStatus').value,drive_url:safeUrl($('assetDrive').value),canva_url:safeUrl($('assetCanva').value),date:$('assetDate').value,published_url:safeUrl($('assetPublished').value),caption:$('assetCaption').value.trim(),caption_publica:$('assetPublicCaption').value.trim()};
   if(!a.title||!a.format)return;
-  if(previous?.planned_only&&['pronto','publicado'].includes(a.status)&&!a.drive_url){message('Anexe o arquivo final da peça planejada antes de aprová-la.',true);return}
+  const previousUrls=(previous?.files||[]).map(f=>f.drive_url||f.url||'').filter(Boolean);
+  const urls=$('assetFinalFiles').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+  if(urls.some(v=>!isFinalMediaUrl(v))||new Set(urls).size!==urls.length){message('Informe links individuais HTTPS de arquivos de mídia, sem duplicatas. Pastas e documentos não são arquivos finais.',true);return}
+  const oldPrimary=previous?.drive_url||'';
+  const changedList=JSON.stringify(urls)!==JSON.stringify(previousUrls);
+  if(previous&&oldPrimary!==a.drive_url&&isFinalMediaUrl(a.drive_url)&&previousUrls.length&&!changedList){message('A mídia principal mudou. Atualize também os links dos arquivos finais para não reutilizar a versão anterior.',true);return}
+  const newUrls=urls.length?urls:isFinalMediaUrl(a.drive_url)?[a.drive_url]:[];
+  const mediaChanged=!!previous&&(changedList||oldPrimary!==a.drive_url);
+  if(mediaChanged||!previous){
+   a.files=newUrls.map((url,i)=>{const old=(previous?.files||[]).find(f=>(f.drive_url||f.url)===url);return old||{name:'Arquivo '+String(i+1).padStart(2,'0')+' — '+a.title,drive_url:url,kind:/reel|vídeo|video|tiktok|shorts/i.test(a.channel)?'video':'image'};});
+   if(previous&&mediaChanged){
+    a.media_versions=[...(previous.media_versions||[]),{saved_at:new Date().toISOString(),drive_url:oldPrimary,files:previous.files||[]}];
+    if(['pronto','publicado'].includes(a.status)){message('A mídia foi alterada. Salve em revisão antes de aprovar a nova versão.',true);return}
+   }
+  }
+  const proposed={...previous,...a};
+  const finalCount=routeFiles(proposed).length,required=String(a.channel).includes('Carrossel')?Number(String(a.format).match(/(\d+)\s*slides/i)?.[1]||1):1;
+  if(previous?.planned_only&&['pronto','publicado'].includes(a.status)&&finalCount<required){message('Anexe todos os arquivos finais antes de aprovar.',true);return}
+  
   if(c.content_studio?.privacy_hold&&['pronto','publicado'].includes(a.status)){message('Campanha bloqueada para divulgação. Conclua a revisão e registre a liberação.',true);return}
   const old=structuredClone(campaigns);
-  if(previous){Object.assign(previous,a);if(previous.planned_only&&a.drive_url){previous.planned_only=false;}}else{c.assets||=[];c.assets.push(a)}
+  if(previous){Object.assign(previous,a);if(previous.planned_only&&finalCount>=required){previous.planned_only=false;}}else{c.assets||=[];c.assets.push(a)}
   c.updated_at=new Date().toISOString();
   try{await persist();resetAsset();render();message('Peça e legenda salvas.')}catch(error){campaigns=old;render();message('Erro ao salvar: '+error.message,true)}
 });
