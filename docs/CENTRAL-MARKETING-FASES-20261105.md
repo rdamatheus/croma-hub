@@ -90,3 +90,7 @@ Etapas: `ideia → roteiro → captacao → edicao → revisao → pronto → pu
 - Não há upload ou edição de mídia dentro do Croma Hub.
 - Não há bot ou agente de IA ativo nesta fase.
 - Fases 2/3 exigem autorização independente, com plano técnico e riscos atualizados.
+
+
+## Evolução autorizada — Content Studio (07/12/2026)
+A biblioteca de campanhas recebe o checklist reutilizável e a distinção de materiais planejados, originais e montagens em revisão. Consulte [Content Studio — padrão operacional v1](CONTENT-STUDIO-PADRAO-V1.md). Esta autorização específica não habilita publicação automática nem integrações sociais pagas das fases 2/3.
