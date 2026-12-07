@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Produtos | Croma</title>
 <link rel="stylesheet" href="/css/interno-base.css?v=20260822-1">
-<link rel="stylesheet" href="/css/interno-divulgacao.css?v=20261201-1">
+<link rel="stylesheet" href="/css/interno-divulgacao.css?v=20261207-1">
 <style>
 .shell{max-width:1320px;margin:auto;padding:28px 18px 110px}.card{background:#fff;border:1px solid var(--croma-line);border-radius:18px;padding:18px;margin-bottom:16px}.card h2{margin:0 0 14px;color:var(--croma-purple);font-size:1.08rem}.toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.field{display:grid;gap:6px}.field label{font-size:.72rem;font-weight:900;text-transform:uppercase;color:var(--croma-purple)}.field input,.field select,.field textarea,.search{padding:10px 11px;border:1px solid #d8d6e4;border-radius:10px;background:#fff;font:inherit}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.wide{grid-column:1/-1}.span2{grid-column:span 2}.btn{border:0;border-radius:10px;padding:10px 13px;font-weight:900;cursor:pointer;background:var(--croma-purple);color:#fff;text-decoration:none;display:inline-block}.btn.light{background:#fff;color:var(--croma-purple);border:1px solid var(--croma-line)}.btn.bad{background:#fff;color:#a63838;border:1px solid #edcccc}.btn:disabled{opacity:.55;cursor:not-allowed}.notice{padding:12px 14px;border-radius:12px;background:#fff8d8;color:#625600;margin:12px 0}.notice.ok{background:#edf7e8;color:#426920}.notice.bad{background:#fff0f0;color:#9b2929}.status{font-weight:800;min-height:22px}.status.ok{color:#537b23}.status.bad{color:#a63838}.muted{color:var(--croma-muted);font-size:.86rem}.section-note{margin:-6px 0 14px;color:var(--croma-muted);font-size:.84rem}.import-grid{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:10px;align-items:end}.list-head{display:flex;justify-content:space-between;gap:14px;align-items:end;flex-wrap:wrap}.list-head .search{min-width:min(420px,100%)}.product-list{display:grid;gap:8px;margin-top:14px}.product-row{display:grid;grid-template-columns:minmax(180px,1.6fr) minmax(120px,.8fr) minmax(120px,.7fr) minmax(120px,.7fr) auto;gap:10px;align-items:center;padding:12px 14px;border:1px solid #e6e3ee;border-radius:14px;background:#fff;cursor:pointer;text-align:left;color:inherit}.product-row:hover,.product-row.selected{border-color:#8f89c2;box-shadow:0 8px 22px #30297f12}.product-name{font-weight:900;color:var(--croma-deep)}.product-meta{font-size:.78rem;color:var(--croma-muted)}.pill{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:#f0eef8;color:var(--croma-purple);font-size:.72rem;font-weight:900}.pill.ok{background:#edf7e8;color:#426920}.pill.off{background:#f4f4f4;color:#777}.editor{display:none}.editor.open{display:block}.editor-head{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}.editor-actions{display:flex;gap:8px;flex-wrap:wrap}.subnav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.subnav button{border:1px solid var(--croma-line);background:#fff;color:var(--croma-purple);font-weight:900;padding:9px 12px;border-radius:999px;cursor:pointer}.subnav button.active{background:var(--croma-purple);color:#fff}.section{display:none}.section.active{display:block}.check{display:flex;align-items:center;gap:8px;padding-top:24px}.check input{width:18px;height:18px}.table-wrap{overflow:auto}.price-table{width:100%;border-collapse:collapse;min-width:650px}.price-table th,.price-table td{padding:10px;border-bottom:1px solid #efedf4;text-align:left}.price-table th{font-size:.74rem;color:var(--croma-purple);text-transform:uppercase}.variant-card{padding:12px;border:1px solid #eceaf3;border-radius:12px;margin:8px 0}.savebar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd9e8;padding:12px 4vw;display:none;align-items:center;justify-content:flex-end;gap:12px;z-index:10;box-shadow:0 -8px 28px #211c5c12}.savebar.show{display:flex}.dirty{margin-right:auto;color:#8a6b00;font-weight:850}.dirty.clean{color:#537b23}@media(max-width:950px){.grid{grid-template-columns:repeat(2,1fr)}.span2{grid-column:1/-1}.product-row{grid-template-columns:1fr 1fr}.product-row>*:first-child{grid-column:1/-1}}@media(max-width:650px){.grid,.import-grid{grid-template-columns:1fr}.wide,.span2{grid-column:auto}.savebar{align-items:stretch;flex-direction:column}.dirty{margin-right:0}.product-row{grid-template-columns:1fr}}
 </style>
@@ -28,14 +28,14 @@
 <div class="section" id="divulgacao">
   <div class="card">
     <div class="divulgacao-top">
-      <div><h2>Divulgação</h2><p class="section-note">Campanhas, artes, vídeos e legendas vinculados a este produto. O conteúdo permanece no módulo Marketing, sem cópias.</p></div>
+      <div><h2>Divulgação</h2><p class="section-note">Artes, vídeos e legendas para Instagram, WhatsApp, site e outros canais. Separe o que está pronto do que ainda precisa de revisão.</p></div>
       <div class="divulgacao-toolbar">
         <a class="btn" id="divulgacaoNewCampaign" href="/interno/marketing/?aba=campaigns">Nova campanha</a>
         <a class="btn light" href="/interno/marketing/?aba=campaigns">Marketing geral</a>
         <button class="btn light" type="button" id="divulgacaoRefresh">Atualizar</button>
       </div>
     </div>
-    <p id="divulgacaoNotice" class="status" role="status" aria-live="polite">Selecione Divulgação para carregar os materiais.</p>
+    <p id="divulgacaoNotice" class="status" role="status" aria-live="polite">Abra Divulgação para escolher uma publicação.</p>
     <div id="divulgacaoContent"></div>
   </div>
 </div>
@@ -66,5 +66,5 @@
     .finally(() => clearTimeout(watchdog));
 </script>
 <script type="module" src="/js/interno-produtos-hotfix-v1.js?v=20260928-1"></script>
-<script type="module" src="/js/interno-produtos-divulgacao.js?v=20261201-1"></script>
+<script type="module" src="/js/interno-produtos-divulgacao.js?v=20261207-1"></script>
 </body></html>
