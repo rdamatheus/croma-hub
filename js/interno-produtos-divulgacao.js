@@ -496,8 +496,13 @@ if (detailMode) {
     if(!asset)throw new Error('Material não encontrado. Atualize a ficha.');
     if(blocked(asset))throw new Error('Este material ainda não está liberado.');
     const history=Array.isArray(asset.publication_history)?asset.publication_history:[];
-    if(event.published_url && history.some(x=>x.channel===event.channel&&x.published_url===event.published_url)){
-      throw new Error('Este link já foi registrado neste canal.');
+    const alreadyRecorded = history.some(x => x.channel === event.channel && (
+      event.published_url
+        ? x.published_url === event.published_url
+        : !x.published_url && x.published_at === event.published_at && x.note === event.note
+    ));
+    if (alreadyRecorded) {
+      throw new Error('Esta publicação já foi registrada neste canal.');
     }
     const entry = {
       id: crypto.randomUUID(),
