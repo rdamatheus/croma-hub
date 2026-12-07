@@ -74,7 +74,7 @@ function render(){
   renderStudio(c);
   if(!c)return;
   $('campaignEditingName').textContent=c.title+' · '+(c.product_name||'Sem produto');
-  $('campaignAssets').innerHTML=(c.assets||[]).map(a=>`<article class="campaign-asset"><strong>${esc(a.title)}</strong> <span class="pill">${esc(statusLabel(a.status))}</span><p class="meta">${esc(a.channel)} · ${esc(a.format)} ${a.date?'· '+esc(a.date):''}</p><p>${esc(a.caption_publica||'Legenda comercial pendente de revisão.')}</p><div class="actions">${link(a.drive_url,'Arquivo Drive')} ${link(a.canva_url,'Editar no Canva')} ${link(a.published_url,'Publicação')}<button type="button" class="btn alt" data-copy="${esc(a.id)}">Copiar legenda</button><button type="button" class="btn alt" data-asset="${esc(a.id)}">Editar</button></div></article>`).join('')||'<p class="empty">Adicione a primeira peça da campanha.</p>';
+  $('campaignAssets').innerHTML=(c.assets||[]).map(a=>`<article class="campaign-asset"><strong>${esc(a.title)}</strong> <span class="pill">${esc(statusLabel(a.status))}</span><p class="meta">${esc(a.channel)} · ${esc(a.format)} ${a.date?'· '+esc(a.date):''}</p>${a.planned_only?'<p class="note">Peça planejada · arquivo final pendente</p>':''}<p>${esc(a.caption_publica||'Legenda comercial pendente de revisão.')}</p>${(a.source_asset_ids||[]).map(id=>(c.assets||[]).find(x=>x.id===id)).filter(Boolean).map(x=>'<p class="meta">Base: '+esc(x.title)+' · '+link(x.drive_url,'Abrir referência')+'</p>').join('')}<div class="actions">${link(a.drive_url,'Arquivo Drive')} ${link(a.canva_url,'Editar no Canva')} ${link(a.published_url,'Publicação')}<button type="button" class="btn alt" data-copy="${esc(a.id)}">Copiar legenda</button><button type="button" class="btn alt" data-asset="${esc(a.id)}">Editar</button></div></article>`).join('')||'<p class="empty">Adicione a primeira peça da campanha.</p>';
 }
 function resetCampaign(){currentCampaign=null;currentAsset=null;$('campaignForm').reset();$('campaignFormTitle').textContent='Nova campanha vinculada a produto';$('campaignAssetEditor').hidden=true;render()}
 function editCampaign(c){currentCampaign=c.id;currentAsset=null;$('campaignFormTitle').textContent='Editar campanha';$('campaignProduct').value=c.product_name||'';$('campaignTitle').value=c.title||'';$('campaignDrive').value=c.drive_url||'';$('campaignCanva').value=c.canva_url||'';$('campaignNotes').value=c.notes||'';resetAsset();render();$('campaignAssetEditor').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -99,9 +99,10 @@ $('campaignAssetForm').addEventListener('submit',async e=>{
   const previous=(c.assets||[]).find(a=>a.id===currentAsset);
   const a={id:previous?.id||crypto.randomUUID(),title:$('assetTitle').value.trim(),channel:$('assetChannel').value,format:$('assetFormat').value.trim(),status:$('assetStatus').value,drive_url:safeUrl($('assetDrive').value),canva_url:safeUrl($('assetCanva').value),date:$('assetDate').value,published_url:safeUrl($('assetPublished').value),caption:$('assetCaption').value.trim(),caption_publica:$('assetPublicCaption').value.trim()};
   if(!a.title||!a.format)return;
+  if(previous?.planned_only&&['pronto','publicado'].includes(a.status)&&!a.drive_url){message('Anexe o arquivo final da peça planejada antes de aprová-la.',true);return}
   if(c.content_studio?.privacy_hold&&['pronto','publicado'].includes(a.status)){message('Campanha bloqueada para divulgação. Conclua a revisão e registre a liberação.',true);return}
   const old=structuredClone(campaigns);
-  if(previous)Object.assign(previous,a);else{c.assets||=[];c.assets.push(a)}
+  if(previous){Object.assign(previous,a);if(previous.planned_only&&a.drive_url){previous.planned_only=false;}}else{c.assets||=[];c.assets.push(a)}
   c.updated_at=new Date().toISOString();
   try{await persist();resetAsset();render();message('Peça e legenda salvas.')}catch(error){campaigns=old;render();message('Erro ao salvar: '+error.message,true)}
 });
