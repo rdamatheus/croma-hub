@@ -1,6 +1,6 @@
 import { commercialName } from './product-commercial-copy.js';
 import { setupDirectCart } from './direct-cart.js';
-import { loadCommercialAreas, loadCommercialArea } from './commercial-areas-data.js?v=20261001-perf';
+import { loadCommercialAreas, loadCommercialArea } from './commercial-areas-data.js?v=20261212-lote2';
 import { supabase } from './croma-supabase.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));

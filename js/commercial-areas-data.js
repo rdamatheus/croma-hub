@@ -28,6 +28,24 @@ function stripTotalCount(row){
   return item;
 }
 
+async function loadLegacyCatalogByCategories(categoryIds=[],limit=60){
+  const ids=[...new Set((categoryIds||[]).filter(Boolean))];
+  const rows=new Map();
+  for(let i=0;i<ids.length;i+=20){
+    const chunk=ids.slice(i,i+20);
+    const {data,error}=await supabase.from('public_catalog_products')
+      .select(publicItemFields)
+      .in('catalog_category_id',chunk)
+      .order('nome')
+      .limit(limit);
+    if(error)throw error;
+    for(const row of data||[])if(row?.id&&!rows.has(row.id))rows.set(row.id,row);
+  }
+  return [...rows.values()]
+    .sort((a,b)=>String(a?.nome||'').localeCompare(String(b?.nome||''),'pt-BR'))
+    .slice(0,limit);
+}
+
 async function loadFastCatalogProducts({scope=null,categoryIds=[],search='',requirePublished=null,limit=60,offset=0}={}){
   const {data,error}=await supabase.rpc('public_catalog_products_fast',{
     p_scope:scope,
@@ -110,13 +128,14 @@ export async function loadCommercialArea(slug,{itemLimit=32,refresh=false}={}){
         items=result.items;
       }catch(error){
         console.warn('commercial_area_fast_catalog_error',error);
-        const fallback=await supabase.from('public_catalog_products').select(publicItemFields).in('catalog_category_id',categoryIds).order('nome').limit(limit);
-        if(fallback.error)throw fallback.error;
-        items=fallback.data||[];
+        items=await loadLegacyCatalogByCategories(categoryIds,limit);
       }
       items=withoutOutdatedSeasonalItems(items);
     }
-    const [media,actions]=await Promise.all([loadPrimaryMedia(items.map(x=>x.id)),loadCommercialActions(items.map(x=>x.id))]);
+    const [media,actions]=await Promise.all([
+      loadPrimaryMedia(items.map(x=>x.id)).catch(error=>{console.warn('commercial_area_media_error',error);return new Map()}),
+      loadCommercialActions(items.map(x=>x.id)).catch(error=>{console.warn('commercial_area_actions_error',error);return new Map()})
+    ]);
     return {...area,categories:categories||[],items,media,actions};
   })();
   commercialCache.areaPromises.set(key,promise);
@@ -142,17 +161,28 @@ export async function searchCommercialCatalog(term,{limit=60}={}){
   const categoryIds=[...new Set(rows.map(x=>x.catalog_category_id).filter(Boolean))];
   let categories=[];
   if(categoryIds.length){
-    const result=await supabase.from('catalog_categories').select('id,parent_id,family_id,catalog_scope,nome,slug').in('id',categoryIds);
-    if(result.error)throw result.error;
-    categories=result.data||[];
+    try{
+      const result=await supabase.from('catalog_categories').select('id,parent_id,family_id,catalog_scope,nome,slug').in('id',categoryIds);
+      if(result.error)throw result.error;
+      categories=result.data||[];
+    }catch(error){
+      console.warn('search_categories_error',error);
+    }
   }
   const familyIds=[...new Set(categories.map(x=>x.family_id).filter(Boolean))];
   let families=[];
   if(familyIds.length){
-    const result=await supabase.from('catalog_families').select('id,catalog_scope,nome,slug').in('id',familyIds);
-    if(result.error)throw result.error;
-    families=result.data||[];
+    try{
+      const result=await supabase.from('catalog_families').select('id,catalog_scope,nome,slug').in('id',familyIds);
+      if(result.error)throw result.error;
+      families=result.data||[];
+    }catch(error){
+      console.warn('search_families_error',error);
+    }
   }
-  const [media,actions]=await Promise.all([loadPrimaryMedia(rows.map(x=>x.id)).catch(error=>{console.warn('search_media_error',error);return new Map()}),loadCommercialActions(rows.map(x=>x.id))]);
+  const [media,actions]=await Promise.all([
+    loadPrimaryMedia(rows.map(x=>x.id)).catch(error=>{console.warn('search_media_error',error);return new Map()}),
+    loadCommercialActions(rows.map(x=>x.id)).catch(error=>{console.warn('search_actions_error',error);return new Map()})
+  ]);
   return {query:q,items:rows,categories,families,media,actions};
 }

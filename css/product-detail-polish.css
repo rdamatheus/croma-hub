@@ -21,3 +21,23 @@
 .croma-lightbox-close{position:absolute;top:12px;right:16px;padding:9px 13px;background:#30297f;color:#fff;border:0;border-radius:10px;cursor:pointer}
 @media(max-width:760px){.public-editorial-hero .croma-product-main-media.public-product-media{height:360px;min-height:0}}
 @media(max-width:480px){.public-editorial-hero .croma-product-main-media.public-product-media{height:300px}.croma-product-highlights ul{grid-template-columns:1fr}}
+
+
+/* Lote 2 — detalhe comercial */
+.croma-product-commercial-state{display:inline-flex;align-items:center;margin:12px 0 16px;padding:8px 12px;border-radius:999px;background:#f1eff9;color:#30297f;font-weight:850}
+.croma-product-from-price{display:flex!important;align-items:baseline;gap:8px;flex-wrap:wrap}
+.croma-product-from-price small{font-size:.78rem;letter-spacing:.02em;text-transform:uppercase;color:#6e6980}
+.croma-product-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.croma-product-facts>div{padding:12px 13px;border:1px solid #e8e5f1;border-radius:13px;background:#fff}
+.croma-product-facts dt{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;font-weight:900;color:#6e6980}
+.croma-product-facts dd{margin:5px 0 0;font-weight:800;color:#191444;overflow-wrap:anywhere}
+.croma-product-action-box{margin-top:22px;padding:18px;border:1px solid #e7e4ef;border-radius:18px;background:#fff}
+.croma-product-action-box>strong{display:block;color:var(--pc-deep);margin-bottom:8px}
+.croma-product-action-box .tx-meta{margin:0 0 12px}
+.croma-product-buy-row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.croma-product-buy-row label{display:grid;gap:6px;font-weight:800;color:var(--pc-deep)}
+.croma-product-buy-row input{width:94px;min-height:46px;border:1px solid #d9d6e5;border-radius:11px;padding:0 12px;font:inherit}
+.croma-product-buy-row .public-cta{border:0;cursor:pointer;min-height:46px}
+.croma-product-buy-row .public-close{display:inline-flex;align-items:center;min-height:46px;text-decoration:none}
+@media(max-width:760px){.croma-product-facts{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.croma-product-facts{grid-template-columns:1fr}.croma-product-buy-row>*{width:100%}.croma-product-buy-row input{width:100%;box-sizing:border-box}}
