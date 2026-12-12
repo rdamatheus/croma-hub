@@ -1,0 +1,60 @@
+name: Recruitment mobile integration
+on:
+  pull_request:
+    paths:
+      - 'trabalhe-na-croma/**'
+      - 'minha-conta/**'
+      - 'cadastro/**'
+      - 'conta/**'
+      - 'interno/recrutamento/**'
+      - 'js/trabalhe-na-croma-cv.js'
+      - 'js/croma-supabase.js'
+      - 'supabase/migrations/*recruitment*.sql'
+      - 'supabase/migrations/*recrutamento*.sql'
+      - 'supabase/migrations/*trabalhe_na_croma.sql'
+      - 'tests/recruitment-local-auth*'
+      - '.github/workflows/recruitment-mobile.yml'
+permissions:
+  contents: read
+jobs:
+  mobile-local-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+      RECRUITMENT_TEST_TOOLS: ${{ runner.temp }}/recruitment-test-tools
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install isolated test tools
+        run: |
+          mkdir -p "$RECRUITMENT_TEST_TOOLS" "$RUNNER_TEMP/recruitment-stack"
+          cat > "$RECRUITMENT_TEST_TOOLS/package.json" <<'EOF'
+          {"private":true,"dependencies":{"supabase":"2.122.0","@supabase/supabase-js":"2.57.4","playwright":"1.56.1","esbuild":"0.25.12"}}
+          EOF
+          npm install --prefix "$RECRUITMENT_TEST_TOOLS" --no-audit --no-fund
+          "$RECRUITMENT_TEST_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+          printf "export {createClient} from '@supabase/supabase-js';\n" > "$RECRUITMENT_TEST_TOOLS/entry.mjs"
+          "$RECRUITMENT_TEST_TOOLS/node_modules/.bin/esbuild" "$RECRUITMENT_TEST_TOOLS/entry.mjs" --bundle --platform=browser --format=esm --outfile="$RECRUITMENT_TEST_TOOLS/supabase-browser.js"
+      - name: Start disposable Supabase (no hosted project)
+        run: |
+          cd "$RUNNER_TEMP/recruitment-stack"
+          cli="$RECRUITMENT_TEST_TOOLS/node_modules/.bin/supabase"
+          "$cli" init
+          sed -i 's/^enable_confirmations = true$/enable_confirmations = false/' supabase/config.toml
+          "$cli" start
+          "$cli" status -o env > "$RUNNER_TEMP/recruitment-local.env"
+      - name: Run mobile flow with synthetic identities
+        run: |
+          set -a
+          source "$RUNNER_TEMP/recruitment-local.env"
+          set +a
+          case "$DB_URL" in *'@127.0.0.1:'*|*'@localhost:'*) ;; *) echo 'Non-local database refused'; exit 1;; esac
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/recruitment-local-auth-fixture.sql
+          node tests/recruitment-local-auth.mjs
+      - name: Stop disposable stack
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/recruitment-stack"
+          if [ -f supabase/config.toml ]; then
+            "$RECRUITMENT_TEST_TOOLS/node_modules/.bin/supabase" stop --no-backup
+          fi
