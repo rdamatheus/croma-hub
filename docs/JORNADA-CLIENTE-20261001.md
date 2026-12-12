@@ -41,3 +41,36 @@ Implementado após aprovação explícita do lote:
 Foram adicionados testes para confirmar que o banner exige estado ativo/vigência, não contém exceção por UUID e não consulta o nome interno; a configuração mantém os quatro IDs aprovados; e o formulário coleta material e preserva a decisão comercial baseada em preço válido + ação pública.
 
 A publicação só deve ser considerada validada após conferir o workflow do GitHub Pages e o conteúdo efetivamente servido pelo domínio público.
+
+
+## Lote 2 — busca, catálogo e detalhe de produto
+
+Implementado após aprovação explícita em 12/12/2026, preservando preços, estoque, Bling, checkout, RLS existente e a regra atual de `published_on_site`.
+
+### Busca e performance
+
+- A camada rápida existente `public_catalog_products_fast` foi mantida como arquitetura principal; não foi criada uma segunda estrutura paralela.
+- A migração `20261212043347_improve_public_catalog_search_lote2.sql` adiciona `croma_normalize_public_search` para pesquisa sem diferença entre acentos e caixa, mantendo `security invoker` e `search_path = ''`.
+- Foram criados índices trigram normalizados para nome, SKU e descrição curta, reutilizando a extensão `pg_trgm` já habilitada.
+- A busca passa a priorizar nome exato, SKU exato e início do nome antes de correspondências mais amplas.
+- O enriquecimento de busca por categoria, família, mídia e ação comercial possui fallback independente; uma falha auxiliar não descarta os produtos já encontrados.
+- O fallback legado de áreas comerciais divide listas de categorias em blocos menores para não repetir a consulta que anteriormente atingiu `statement timeout`.
+- A regra de visibilidade continua igual: produtos permanecem públicos conforme a regra existente e serviços continuam exigindo publicação.
+
+### Detalhe do produto
+
+- A página usa nome comercial quando existente e limpa HTML das descrições para apresentação pública.
+- Categoria, código do produto e modalidade de atendimento são apresentados como informações de apoio.
+- Compra direta exibe o preço direto somente quando a ação comercial é `buy` e existe preço válido.
+- Itens `configure` podem exibir “A partir de” com `commercial_min_price`; o preço final continua dependente da configuração.
+- Itens `quote` não transformam preço interno em preço público e mostram “Orçamento personalizado”, com CTA de solicitação de orçamento.
+- Prazo, disponibilidade e entrega continuam sem promessas automáticas não suportadas pelos dados existentes.
+- O carrinho não foi reestruturado neste lote; a sincronização concorrente entre dispositivos permanece fora do escopo.
+
+### Validação do Lote 2
+
+- Antes da migração, o cartão aprovado `b7cb09f8-1949-4d91-a3bc-dcf584580c0e` era encontrado por “cartão de visita”, mas não por “cartao de visita”.
+- Após a migração, as duas consultas retornam o mesmo conjunto de cinco resultados e o cartão aprovado aparece em ambas, em primeiro lugar.
+- A execução foi testada sob o papel `anon`, confirmando o contrato público da RPC.
+- Advisors de segurança não apontaram novo problema relacionado à função do lote. O advisor de performance marcou os índices recém-criados como ainda não utilizados, comportamento esperado imediatamente após a criação.
+- Os testes automatizados cobrem normalização da busca, tolerância a falhas auxiliares e distinção de compra/configuração/orçamento no detalhe.
