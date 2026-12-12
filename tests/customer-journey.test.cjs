@@ -58,3 +58,28 @@ test('Campanha mantém quatro referências reais e coleta material antes do What
  assert.doesNotMatch(selection,/proposta 6207cf2a/i);
  assert.doesNotMatch(selection,/<h3>\$\{esc\(product\.nome\)\}<\/h3>/);
 });
+
+test('Lote 2 normaliza busca sem acento e mantém RPC como security invoker',()=>{
+ const migration=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261212043347_improve_public_catalog_search_lote2.sql'),'utf8');
+ assert.match(migration,/croma_normalize_public_search/);
+ assert.match(migration,/gin_trgm_ops/);
+ assert.match(migration,/search_rank/);
+ assert.match(migration,/security invoker/);
+ assert.doesNotMatch(migration,/security definer/i);
+});
+test('Busca comercial tolera falhas auxiliares sem descartar os produtos encontrados',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/commercial-areas-data.js'),'utf8');
+ assert.match(source,/loadLegacyCatalogByCategories/);
+ assert.match(source,/search_categories_error/);
+ assert.match(source,/search_families_error/);
+ assert.match(source,/search_media_error/);
+ assert.match(source,/search_actions_error/);
+});
+test('Detalhe do produto diferencia compra, configuração e orçamento com dados existentes',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/product-catalog.js'),'utf8');
+ assert.match(source,/effectiveAction/);
+ assert.match(source,/commercial_min_price/);
+ assert.match(source,/A partir de/);
+ assert.match(source,/Solicitar orçamento pelo WhatsApp/);
+ assert.match(source,/plainText/);
+});
