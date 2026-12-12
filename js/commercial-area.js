@@ -1,4 +1,4 @@
-import { loadCommercialArea } from './commercial-areas-data.js?v=20261001-perf';
+import { loadCommercialArea } from './commercial-areas-data.js?v=20261212-lote2';
 import { renderCampaignSelection } from './campaign-selection.js?v=20261001-lot1';
 
 const root=document.querySelector('#commercialAreaRoot');
