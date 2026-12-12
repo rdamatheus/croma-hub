@@ -130,6 +130,28 @@ async function showCandidate(row) {
   const history = checked(notes);
   if (selected !== row) return;
   el('webApplication').replaceChildren(web);
+  if (web.childElementCount && row.etapa === 'pendente') {
+    const hint = document.createElement('p');
+    hint.textContent = 'Para iniciar a entrevista guiada, revise a candidatura e confirme a pré-seleção. A decisão é do Proprietário.';
+    const preselect = document.createElement('button');
+    preselect.type = 'button';
+    preselect.textContent = 'Pré-selecionar para entrevista';
+    preselect.onclick = () => {
+      if (selected !== row) return;
+      let saved = false;
+      openForm('Confirmar pré-seleção', '<p>Confirmar a pré-seleção desta candidatura? A entrevista guiada ficará disponível na ficha.</p>', async () => {
+        if (!saved) {
+          const updated = checked(await candidates().update({etapa:'pre_selecionada'}).eq('id',row.id).eq('vaga',row.vaga).eq('etapa','pendente').select('id,nome,vaga,etapa').maybeSingle());
+          if (!updated) throw new Error('A etapa mudou. Atualize a ficha antes de continuar.');
+          saved = true;
+        }
+        el('filtro').value = '';
+        await loadList(true);
+        await showCandidate({...row,etapa:'pre_selecionada'});
+      });
+    };
+    el('webApplication').append(hint,preselect);
+  }
   el('titulo').textContent = row.nome + ' · ' + row.vaga;
   el('etapaAtual').textContent = 'Etapa: ' + etapas[row.etapa];
   el('anexar').hidden = hasResume; el('baixar').hidden = !hasResume;
