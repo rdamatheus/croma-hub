@@ -19,9 +19,13 @@ function price(item,action){
   const value=Number(item.preco||item.commercial_min_price||0);
   return value>0?money(value):'Solicite orçamento';
 }
+function detailHref(item){
+  const ref=encodeURIComponent(item.slug||item.id);
+  return item.product_type==='servico'?\`/servicos/?servico=\${ref}\`:\`/produtos/?produto=\${ref}\`;
+}
 function hrefFor(item,action){
   if(action==='quote')return `${quoteBase}${encodeURIComponent(`Olá! Vim pela busca do site da Croma e gostaria de solicitar orçamento para ${item.nome}.`)}`;
-  return `/produtos/?produto=${encodeURIComponent(item.slug||item.id)}`;
+  return detailHref(item);
 }
 
 let runId=0;
@@ -43,7 +47,7 @@ async function run(term){
     directItems.clear();
     root.innerHTML=`<div class="search-grid">${data.items.map(item=>{
       const category=categoryById.get(item.catalog_category_id),family=category?familyById.get(category.family_id):null,action=data.actions.get(item.id)||'quote',media=data.media.get(item.id),href=hrefFor(item,action),external=action==='quote'?' target="_blank" rel="noopener noreferrer"':'';
-      const detail=`/produtos/?produto=${encodeURIComponent(item.slug||item.id)}`;
+      const detail=detailHref(item);
       if(action==='buy')directItems.set(String(item.id),{...item,action});
       const button=action==='buy'?`<button type="button" class="search-action" data-direct-cart="${esc(item.id)}">Comprar</button>`:`<a class="search-action ${cls(action)}" href="${esc(href)}"${external}>${esc(label(action))}</a>`;
       return `<article class="search-card"><a class="search-media" href="${esc(detail)}" aria-label="Ver ${esc(item.nome)}">${media?.url?`<img src="${esc(media.url)}" alt="${esc(media.alt_text||item.nome)}" loading="lazy">`:''}</a><div class="search-copy"><small>${esc(category?.nome||family?.nome||'Croma')}</small><h2><a href="${esc(detail)}">${esc(commercialName(item))}</a></h2><div class="search-price">${esc(price(item,action))}</div>${button}</div></article>`
