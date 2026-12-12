@@ -1,4 +1,4 @@
-import { loadPublicCatalogMeta, loadPublicCatalogItems, loadPublicCatalogItem, loadPrimaryMedia, rootCategories, categoryChildren, descendantIds, categoryPath } from './public-catalog-data.js?v=20260923-1';
+import { loadPublicCatalogMeta, loadPublicCatalogItems, loadPublicCatalogItem, loadPrimaryMedia, rootCategories, categoryChildren, descendantIds, categoryPath } from './public-catalog-data.js?v=20261212-lote2';
 import { mountPublicItemConfigurator } from './public-item-configurator.js?v=20260930-1';
 
 const root=document.querySelector('#catalogRoot');
