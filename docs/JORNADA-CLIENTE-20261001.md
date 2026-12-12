@@ -54,6 +54,7 @@ Implementado após aprovação explícita em 12/12/2026, preservando preços, es
 - Foram criados índices trigram normalizados para nome, SKU e descrição curta, reutilizando a extensão `pg_trgm` já habilitada.
 - A busca passa a priorizar nome exato, SKU exato e início do nome antes de correspondências mais amplas.
 - O enriquecimento de busca por categoria, família, mídia e ação comercial possui fallback independente; uma falha auxiliar não descarta os produtos já encontrados.
+- Resultados de serviço passam a abrir o perfil em `/servicos/?servico=...`; resultados de produto permanecem em `/produtos/?produto=...`, evitando encaminhar serviços ao catálogo errado.
 - O fallback legado de áreas comerciais divide listas de categorias em blocos menores para não repetir a consulta que anteriormente atingiu `statement timeout`.
 - A regra de visibilidade continua igual: produtos permanecem públicos conforme a regra existente e serviços continuam exigindo publicação.
 
