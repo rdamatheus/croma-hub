@@ -1,0 +1,7 @@
+# Incidente: carregamento de Produtos — 03/12/2026
+
+Relato: tela em branco ou carregamento sem conclusão. Logs PostgREST registraram statement timeout; não foi possível correlacionar cada erro à sessão do usuário. RPC de catálogo: 2691 ms antes, 217 ms depois (execução administrativa SQL, 50 itens). Comparação prévia de todos os campos do snapshot: 3327 linhas em ambas as consultas, zero diferenças nos dois sentidos. Migração 20261204020056: agregação de filhos e seleção de mídia/fornecedor por conjunto, preservando RLS, assinatura e tabelas. Desempate por ID em mídia/fornecedor.
+
+Interface: primeira página independente dos filtros auxiliares, cancelamento de consulta após 15 s, opção de tentar novamente, fallback de inicialização sem expor conteúdo protegido e atualização da versão de cache. Botão Conferir estrutura com Bling na seção Integração Bling chama audit_structure, somente leitura, usando a sessão existente. Funções observadas ativas: produto v17, serviço v18. Busca IMPRESSÃO retornou 33 itens após migração.
+
+Validação pendente: abrir site publicado em sessão administrativa real; navegador conectado indisponível neste chat. Conferir estrutura de uma composição existente e realizar round-trip em registro de teste isolado; não houve escrita no Bling nem alteração de cadastros. Publicação do frontend via fluxo existente da main, não verificada em navegador. Não declarar homologação completa até teste real.

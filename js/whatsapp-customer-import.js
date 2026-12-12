@@ -1,11 +1,12 @@
 import {supabase,STORAGE_BUCKET} from './croma-supabase.js';
 import {protectInternalPage} from './interno-auth.js';
-import {prepare,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261130-1';
+import {prepare,planZipBatches,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261205-1';
 import {createGallery,uploadWithProgress} from './whatsapp-customer-import-gallery.js?v=20261124-4';
 const $=id=>document.getElementById(id), session=await protectInternalPage();
 const labels={imagem:'Fotos e imagens',video:'Vídeos',audio:'Áudios',pdf:'PDFs',documento:'Conversas e documentos',producao:'Arquivos de produção',outro:'Outros arquivos'};
 const gallery=createGallery(labels);
 let readingFiles=false;
+let zipPlan=null;
 let contacts=[],selected=[],draft=null,busy=false,attempt=null,history={messages:[],files:[]},historyVersion=0;
 const node=(tag,value)=>{const el=document.createElement(tag);if(value!=null)el.textContent=value;return el;};
 const status=(msg,error=false)=>{$('status').textContent=msg;$('status').classList.toggle('error',error);};
@@ -117,7 +118,9 @@ function controls(){
  $('pendingFields').hidden=!unlinked();$('linkPending').hidden=!pendingView;
  $('createContact').hidden=!canCreate||(!draft&&!pendingView);$('createContact').disabled=busy||importSearching||!!attempt;
  $('linkPending').disabled=busy||importSearching||!!attempt||!chosen()||!!selected.length;
- $('prepare').disabled=busy||importSearching||!!attempt||!selected.length;
+ $('planZip').disabled=busy||importSearching||!!attempt||selected.length!==1||!/\.zip$/i.test(selected[0].name);
+ $('zipBatch').disabled=busy||!!attempt;
+ $('prepare').disabled=busy||importSearching||!!attempt||!selected.length||(!!zipPlan&&!zipPlan.batches.length);
  $('save').disabled=busy||importSearching||!draft||!targetReady()||!$('confirm').checked;
  $('history').disabled=busy||!!attempt||$('historyCard').open||(!chosen()&&!pendingView);
  $('searchForm').querySelector('button').disabled=busy||!!attempt;
@@ -152,12 +155,28 @@ function customerChanged(){
  for(const b of $('directoryList').querySelectorAll('button'))b.setAttribute('aria-current',String(b.dataset.customer===chosen()?.id));
  controls();
 }
+function clearZipPlan(){
+ zipPlan=null;$('zipPlanPanel').hidden=true;$('zipBatch').replaceChildren();$('zipPlanInfo').replaceChildren();
+}
+async function organizeZip(){
+ if(busy||attempt||selected.length!==1||!/\.zip$/i.test(selected[0].name))return;
+ busy=true;draft=null;$('confirm').checked=false;$('preview').replaceChildren();clearZipPlan();controls();
+ try{
+  zipPlan=await planZipBatches(selected[0]);
+  const info=$('zipPlanInfo');info.append(node('p',zipPlan.count+' arquivos identificados; '+zipPlan.batches.length+' lote(s) possíveis. Nenhum arquivo foi enviado.'));
+  zipPlan.batches.forEach((b,i)=>{const opt=node('option','Lote '+(i+1)+' de '+zipPlan.batches.length+' — '+b.label+' · '+b.count+' arquivo(s) · '+size(b.bytes));opt.value=String(i);$('zipBatch').append(opt);});
+  if(zipPlan.blocked.length){const d=node('details','');d.append(node('summary',zipPlan.blocked.length+' arquivo(s) maiores que 50 MiB não poderão ser importados neste fluxo'));for(const f of zipPlan.blocked)d.append(node('div',f.name+' · '+size(f.size)));info.append(d);}
+  $('zipPlanPanel').hidden=false;status(zipPlan.batches.length?'Escolha um lote, organize e confirme o destino.':'Nenhum lote dentro dos limites.',!zipPlan.batches.length);
+ }catch(e){clearZipPlan();status(e.message,true);}finally{busy=false;controls();}
+}
 function resetDraft(files){
+ clearZipPlan();
  $('pendingMatches').replaceChildren();$('importProgress').hidden=true;selected=files;draft=null;attempt=null;$('confirm').checked=false;$('preview').replaceChildren();controls();status(files.length+' arquivo(s) selecionado(s).');
 }
 function renderPreview(){
  const box=$('preview');box.replaceChildren();
  box.append(node('p',draft.rows.length+' mensagens reconhecidas e '+draft.files.length+' arquivos únicos.'));
+ if(zipPlan)box.append(node('p','Importação parcial: lote '+(Number($('zipBatch').value)+1)+' de '+zipPlan.batches.length+'. Os demais lotes não serão enviados agora.'));
  if(draft.chat.name||draft.chat.phone)box.append(node('p','Contato do arquivo: '+[draft.chat.name,draft.chat.phone].filter(Boolean).join(' — ')));
  if(draft.unmatchedNames?.length){
   const details=node('details');details.open=true;
@@ -178,7 +197,7 @@ function renderPreview(){
 async function prepareFiles(){
  busy=true;controls();showProgress(0,'Separando arquivos do ZIP');status('Separando e classificando arquivos…');draft=null;attempt=null;$('confirm').checked=false;
  try{
-  draft=await prepare(selected);renderPreview();
+  draft=await prepare(selected,{zipBatch:zipPlan?Number($('zipBatch').value):null});renderPreview();
   const number=String(draft.chat.phone||'');if(!pendingView){
    $('pendingName').value=draft.chat.name||'';$('pendingPhone').value=number;
    if(!chosen()&&!$('saveUnlinked').checked){
@@ -251,7 +270,7 @@ async function save(){
   status(data.replayed?'Importação anterior confirmada.':data.messages+' novas mensagens e '+data.files+' novos arquivos registrados.'+(cleanup.error?' Alguns arquivos repetidos precisam de revisão.':''));
   showProgress(100,'Arquivos e mensagens salvos',(data.replayed?'Importação anterior confirmada.':data.messages+' mensagens e '+data.files+' novos arquivos registrados.')+' A leitura do conteúdo dos anexos é uma etapa separada.');
   if(!c&&!pendingView&&data.id){pendingView={id:data.id,contact_name:attempt.contactName||'Contato sem nome',contact_phone:attempt.contactPhone};$('saveUnlinked').checked=true;}
-  importOrigin=null;attempt=null;draft=null;selected=[];$('confirm').checked=false;$('files').value='';$('folder').value='';$('preview').replaceChildren();await loadHistory();await loadDirectory();await loadPending();
+  importOrigin=null;attempt=null;draft=null;selected=[];clearZipPlan();$('confirm').checked=false;$('files').value='';$('folder').value='';$('preview').replaceChildren();await loadHistory();await loadDirectory();await loadPending();
   try{await readNativeAfterImport(accepted);}catch{status('Importação confirmada. Leitura de conteúdo ainda pendente.',true);}
  }catch(e){showProgress(Number($('progressBar').value),'Importação interrompida','Tente novamente nesta mesma tela.');status('Importação não confirmada: '+e.message+'. Tente novamente com os mesmos arquivos e contato; não será criado um novo lote nesta tela.',true);}
  finally{busy=false;controls();}
@@ -371,7 +390,7 @@ if(session){
  $('search').addEventListener('input',()=>{if(busy||attempt)return;searchVersion++;clearTimeout(importTimer);importSearching=true;setContacts([]);customerChanged();importTimer=setTimeout(runImportSearch,250);});
  $('customer').addEventListener('change',customerChanged);
  for(const id of ['files','folder'])$(id).addEventListener('change',e=>{if(attempt){status('Conclua a importação em aberto antes de trocar os arquivos.',true);return;}resetDraft([...e.target.files]);});
- $('prepare').addEventListener('click',prepareFiles);$('confirm').addEventListener('change',controls);$('save').addEventListener('click',save);$('history').addEventListener('click',openHistory);$('filter').addEventListener('input',renderHistory);
+ $('planZip').addEventListener('click',organizeZip);$('zipBatch').addEventListener('change',()=>{draft=null;$('confirm').checked=false;$('preview').replaceChildren();$('importProgress').hidden=true;controls();});$('prepare').addEventListener('click',prepareFiles);$('confirm').addEventListener('change',controls);$('save').addEventListener('click',save);$('history').addEventListener('click',openHistory);$('filter').addEventListener('input',renderHistory);
  controls();
  const customerId=new URLSearchParams(location.search).get('cliente');
  if(customerId&&/^[0-9a-f-]{36}$/i.test(customerId)){

@@ -152,5 +152,5 @@ window.addEventListener('croma:marketing-campaigns-changed',refresh);
 try{
   const data=await loadModuleState(key,[]);
   productions=Array.isArray(data)?data:[];
-  clearForm();await refresh();showTab('overview');
+  clearForm();await refresh();showTab(new URLSearchParams(location.search).get('aba')==='campaigns'?'campaigns':'overview');
 }catch(error){notify('Falha ao iniciar o Estúdio: '+error.message,true)}

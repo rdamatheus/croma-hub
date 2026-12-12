@@ -22,37 +22,71 @@ export async function sha256(value){
 }
 const crcTable=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i>>>1)^((i&1)?0xedb88320:0);return i>>>0;});
 function crc32(b){let c=0xffffffff;for(const x of b)c=(c>>>8)^crcTable[(c^x)&255];return (c^0xffffffff)>>>0;}
-export async function unzip(file){
- if(file.size>LIMITS.total)throw Error('ZIP maior que 200 MiB.');
- const b=new Uint8Array(await file.arrayBuffer()),v=new DataView(b.buffer);
- const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
+// Leia apenas o diretório central e cada entrada escolhida, nunca o ZIP inteiro.
+// ZIP32, sem senha, com limites independentes de tamanho de lote e diretório.
+const ZIP_DIRECTORY_LIMIT=16*1024*1024, ZIP_ENTRY_LIMIT=20000;
+async function zipDirectory(file){
+ if(file.size<22||file.size>=0xffffffff)throw Error('ZIP inválido ou ZIP64 não suportado.');
+ const tailStart=Math.max(0,file.size-65557);
+ const tail=new Uint8Array(await file.slice(tailStart).arrayBuffer()),t=new DataView(tail.buffer);
  let end=-1;
- for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===b.length){end=i;break;}
- if(end<0||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))throw Error('ZIP inválido ou dividido em volumes.');
- const count=u16(end+10),start=u32(end+16),dirSize=u32(end+12);
- if(count>LIMITS.entries||start+dirSize>end)throw Error('ZIP excede os limites ou não é compatível.');
- let pos=start,total=0;const entries=[];
+ for(let i=tail.length-22;i>=0;i--)if(t.getUint32(i,true)===0x06054b50&&i+22+t.getUint16(i+20,true)===tail.length){end=i;break;}
+ if(end<0||t.getUint16(end+4,true)||t.getUint16(end+6,true)||t.getUint16(end+8,true)!==t.getUint16(end+10,true))throw Error('ZIP inválido ou dividido em volumes.');
+ const count=t.getUint16(end+10,true),start=t.getUint32(end+16,true),dirSize=t.getUint32(end+12,true);
+ if(count>ZIP_ENTRY_LIMIT||dirSize>ZIP_DIRECTORY_LIMIT||start+dirSize>tailStart+end)throw Error('Diretório ZIP excede os limites ou não é compatível.');
+ const b=new Uint8Array(await file.slice(start,start+dirSize).arrayBuffer()),v=new DataView(b.buffer);
+ const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
+ let pos=0;const entries=[];
  for(let i=0;i<count;i++){
-  if(pos+46>start+dirSize||u32(pos)!==0x02014b50)throw Error('Diretório ZIP inválido.');
-  const flags=u16(pos+8),method=u16(pos+10),crc=u32(pos+16),packed=u32(pos+20),size=u32(pos+24),nl=u16(pos+28),xl=u16(pos+30),cl=u16(pos+32),offset=u32(pos+42);
-  if(pos+46+nl+xl+cl>start+dirSize)throw Error('Entrada ZIP inválida.');
+  if(pos+46>dirSize||u32(pos)!==0x02014b50)throw Error('Diretório ZIP inválido.');
+  const flags=u16(pos+8),method=u16(pos+10),crc=u32(pos+16),packed=u32(pos+20),size=u32(pos+24),nl=u16(pos+28),xl=u16(pos+30),cl=u16(pos+32),disk=u16(pos+34),offset=u32(pos+42);
+  if(pos+46+nl+xl+cl>dirSize)throw Error('Entrada ZIP inválida.');
   const name=dec.decode(b.subarray(pos+46,pos+46+nl)).replace(/\\/g,'/');
   pos+=46+nl+xl+cl;
   if(name.endsWith('/')||name.startsWith('__MACOSX/')||basename(name)==='.DS_Store')continue;
   if(!name||name.startsWith('/')||/^[A-Za-z]:/.test(name)||name.split('/').some(x=>x==='..'||x==='.'||!x)||/[\x00-\x1f]/.test(name))throw Error('Caminho inválido no ZIP.');
-  if((flags&1)||![0,8].includes(method)||size>LIMITS.file||(total+=size)>LIMITS.total)throw Error('Arquivo criptografado, formato incompatível ou limite excedido: '+name);
-  if(offset+30>start||u32(offset)!==0x04034b50)throw Error('Cabeçalho ZIP inválido.');
-  const from=offset+30+u16(offset+26)+u16(offset+28);
-  if(from+packed>start)throw Error('Dados ZIP inválidos.');
-  entries.push({name,method,from,packed,size,crc});
+  if(disk||(flags&1)||![0,8].includes(method)||size===0xffffffff||packed===0xffffffff||offset+30>start||(method===0&&packed!==size))throw Error('Arquivo criptografado ou formato incompatível: '+name);
+  entries.push({name,flags,method,offset,packed,size,crc});
  }
- if(pos!==start+dirSize)throw Error('Diretório ZIP inconsistente.');
+ if(pos!==dirSize)throw Error('Diretório ZIP inconsistente.');
+ return {entries,start};
+}
+function splitZipEntries(entries){
+ const blocked=entries.filter(e=>e.size>LIMITS.file);
+ const allowed=entries.filter(e=>e.size<=LIMITS.file);
+ // Todos os textos potencialmente reconhecíveis ficam juntos: mantém a proteção contra múltiplas conversas.
+ const texts=allowed.filter(e=>['txt','json'].includes(ext(e.name))&&e.size<=LIMITS.text);
+ const media=allowed.filter(e=>!texts.includes(e));
+ const batches=[];
+ const add=(items,label)=>{if(items.length)batches.push({label,entries:items,bytes:items.reduce((sum,e)=>sum+e.size,0)});};
+ const textBytes=texts.reduce((sum,e)=>sum+e.size,0);
+ if(texts.length>LIMITS.entries||textBytes>LIMITS.total)throw Error('Textos excedem um lote seguro. Selecione uma única conversa exportada.');
+ add(texts,'Mensagens e textos');
+ let current=[],bytes=0;
+ for(const e of media){
+  if(current.length>=LIMITS.entries||bytes+e.size>LIMITS.total){add(current,'Anexos');current=[];bytes=0;}
+  current.push(e);bytes+=e.size;
+ }
+ add(current,'Anexos');
+ return {batches,blocked};
+}
+export async function planZipBatches(file){
+ const {entries}=await zipDirectory(file),{batches,blocked}=splitZipEntries(entries);
+ return {batches:batches.map(b=>({label:b.label,count:b.entries.length,bytes:b.bytes})),blocked:blocked.map(e=>({name:e.name,size:e.size})),count:entries.length};
+}
+async function extractZipEntries(file,entries,start){
  const out=[];
  for(const e of entries){
-  const raw=b.subarray(e.from,e.from+e.packed);let data;
-  if(e.method===0)data=raw;
+  const header=new DataView(await file.slice(e.offset,e.offset+30).arrayBuffer());
+  if(header.byteLength!==30||header.getUint32(0,true)!==0x04034b50||header.getUint16(8,true)!==e.method||(header.getUint16(6,true)&1))throw Error('Cabeçalho ZIP inválido.');
+  const nameLength=header.getUint16(26,true),from=e.offset+30+nameLength+header.getUint16(28,true);
+  if(from+e.packed>start)throw Error('Dados ZIP inválidos.');
+  const localName=dec.decode(await file.slice(e.offset+30,e.offset+30+nameLength).arrayBuffer()).replace(/\\/g,'/');
+  if(localName!==e.name)throw Error('Nome ZIP inconsistente: '+e.name);
+  const raw=file.slice(from,from+e.packed);let data;
+  if(e.method===0)data=new Uint8Array(await raw.arrayBuffer());
   else{
-   const reader=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+   const reader=raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
    const chunks=[];let n=0;
    try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>e.size||n>LIMITS.file)throw Error('Limite de descompressão excedido.');chunks.push(value);}}
    finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
@@ -62,6 +96,17 @@ export async function unzip(file){
   out.push({path:e.name,file:new File([data],basename(e.name),{type:contentType(e.name)})});
  }
  return out;
+}
+export async function unzip(file,{batch=null}={}){
+ if(batch===null&&file.size>LIMITS.total)throw Error('ZIP maior que 200 MiB. Use Organizar ZIP em lotes.');
+ const {entries,start}=await zipDirectory(file);
+ if(batch!==null){
+  const {batches}=splitZipEntries(entries);
+  if(!Number.isInteger(batch)||batch<0||batch>=batches.length)throw Error('Lote ZIP inválido.');
+  return extractZipEntries(file,batches[batch].entries,start);
+ }
+ if(entries.length>LIMITS.entries||entries.some(e=>e.size>LIMITS.file)||entries.reduce((sum,e)=>sum+e.size,0)>LIMITS.total)throw Error('ZIP excede o limite de importação. Use Organizar ZIP em lotes.');
+ return extractZipEntries(file,entries,start);
 }
 export function normalizeDate(d){
  const m=String(d||'').match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/);
@@ -102,10 +147,11 @@ export function unmatchedAttachmentNames(messages,files){
  }
  return [...missing.values()];
 }
-export async function prepare(selected){
+export async function prepare(selected,{zipBatch=null}={}){
+ if(zipBatch!==null&&(selected.length!==1||ext(selected[0].name)!=='zip'))throw Error('Selecione apenas um ZIP para importar em lotes.');
  let items=[],total=0;
  for(const f of selected){
-  if(ext(f.name)==='zip')items.push(...await unzip(f));else items.push({path:f.webkitRelativePath||f.name,file:f});
+  if(ext(f.name)==='zip')items.push(...await unzip(f,{batch:zipBatch}));else items.push({path:f.webkitRelativePath||f.name,file:f});
   if(items.length>LIMITS.entries)throw Error('Limite de arquivos excedido.');
  }
  let chats=[],files=[];
