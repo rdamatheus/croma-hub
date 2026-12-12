@@ -1,5 +1,5 @@
 import { commercialName } from './product-commercial-copy.js';
-import { searchCommercialCatalog } from './commercial-areas-data.js?v=20261001-perf';
+import { searchCommercialCatalog } from './commercial-areas-data.js?v=20261212-lote2';
 import { setupDirectCart } from './direct-cart.js';
 
 const root=document.querySelector('#searchResults');
