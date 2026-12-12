@@ -47,7 +47,7 @@ jobs:
           node --input-type=module --check < interno/recrutamento/site-candidaturas.js
           node --input-type=module --check < interno/recrutamento/recrutamento.js
   mobile-local-auth:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       SUPABASE_TELEMETRY_DISABLED: '1'
