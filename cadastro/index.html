@@ -13,7 +13,7 @@
     <section class="card">
       <a href="/conta/" id="backToLogin" style="text-decoration:none;color:#30297F;font-weight:900">← Entrar</a>
       <h1>Criar conta</h1>
-      <p>Cadastre seus dados para enviar arquivos, finalizar pedidos e acompanhar seu histórico.</p><p><small>Se você já é cliente da Croma, use o mesmo CPF e e-mail do cadastro comercial para que a conta possa ser vinculada com segurança.</small></p>
+      <p id="signupIntro">Cadastre seus dados para enviar arquivos, finalizar pedidos e acompanhar seu histórico.</p><p id="commercialHint"><small>Se você já é cliente da Croma, use o mesmo CPF e e-mail do cadastro comercial para que a conta possa ser vinculada com segurança.</small></p>
       <form id="form">
         <div class="grid">
           <div class="field wide"><label for="nome">Nome completo</label><input id="nome" required autocomplete="name"></div>
@@ -24,7 +24,7 @@
           <div class="field"><label for="senha">Senha</label><input id="senha" type="password" required minlength="8" autocomplete="new-password"></div>
           <div class="field"><label for="senha2">Confirmar senha</label><input id="senha2" type="password" required minlength="8" autocomplete="new-password"></div>
         </div>
-        <h2>Endereço principal</h2>
+        <h2 id="addressTitle">Endereço principal</h2>
         <div class="grid">
           <div class="field"><label for="cep">CEP</label><input id="cep" required inputmode="numeric" maxlength="9"></div>
           <div class="field"><label for="logradouro">Logradouro</label><input id="logradouro" required autocomplete="address-line1"></div>
@@ -36,7 +36,7 @@
         </div>
         <p><button class="btn" type="submit">Criar minha conta</button></p>
       </form>
-      <div id="msg" class="msg"></div>
+      <div id="msg" class="msg" role="status"></div>
     </section>
   </main>
   <script type="module">
@@ -49,6 +49,19 @@
     }
     const next=safeNext(params.get('next'));
     backToLogin.href=`/conta/?next=${encodeURIComponent(next)}`;
+    const recruiting = next.startsWith('/minha-conta/curriculo/');
+    const candidateOnly = recruiting && params.get('cadastro')!=='comercial';
+    if(recruiting){
+      document.getElementById('signupIntro').textContent='Crie sua conta Croma para continuar a candidatura. Se já tem conta, use o mesmo acesso.';
+      if(candidateOnly){
+        document.getElementById('commercialHint').hidden=true;
+        document.getElementById('addressTitle').style.display='none';
+        for(const key of ['cpf','nascimento','cep','logradouro','numero','complemento','bairro','cidade','estado']){
+          const input=document.getElementById(key);input.required=false;input.disabled=true;input.closest('.field').style.display='none';
+        }
+        const switchLink=document.createElement('a');switchLink.href='/cadastro/?cadastro=comercial&next='+encodeURIComponent(next);switchLink.textContent='Também quero preencher o cadastro comercial';form.before(switchLink);
+      }
+    }
     const show=(text,ok=false)=>{msg.textContent=text;msg.className=ok?'msg ok':'msg'};
     function validCPF(value){
       let v=onlyDigits(value);if(v.length!==11||/^(\d)\1{10}$/.test(v))return false;
@@ -58,19 +71,19 @@
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       const cpfClean=onlyDigits(cpf.value),phoneClean=onlyDigits(telefone.value),cepClean=onlyDigits(cep.value);
-      if(!validCPF(cpfClean)){show('Informe um CPF válido.');return}
+      if(!candidateOnly&&!validCPF(cpfClean)){show('Informe um CPF válido.');return}
       if(phoneClean.length<10){show('Informe um celular válido.');return}
-      if(cepClean.length!==8){show('Informe um CEP válido.');return}
-      if(estado.value.trim().length!==2){show('Informe a UF com 2 letras.');return}
+      if(!candidateOnly&&cepClean.length!==8){show('Informe um CEP válido.');return}
+      if(!candidateOnly&&estado.value.trim().length!==2){show('Informe a UF com 2 letras.');return}
       if(senha.value.length<8){show('Use uma senha com pelo menos 8 caracteres.');return}
       if(senha.value!==senha2.value){show('As senhas não são iguais.');return}
       show('Criando sua conta...',true);
-      const metadata={nome:nome.value.trim(),cpf:cpfClean,telefone:phoneClean,data_nascimento:nascimento.value||null,cep:cepClean,logradouro:logradouro.value.trim(),numero:numero.value.trim(),complemento:complemento.value.trim()||null,bairro:bairro.value.trim(),cidade:cidade.value.trim(),estado:estado.value.trim().toUpperCase()};
+      const metadata=candidateOnly?{nome:nome.value.trim(),telefone:phoneClean}:{nome:nome.value.trim(),cpf:cpfClean,telefone:phoneClean,data_nascimento:nascimento.value||null,cep:cepClean,logradouro:logradouro.value.trim(),numero:numero.value.trim(),complemento:complemento.value.trim()||null,bairro:bairro.value.trim(),cidade:cidade.value.trim(),estado:estado.value.trim().toUpperCase()};
       const emailRedirectTo=buildAuthRedirectUrl('confirmation',next);
       const{data,error}=await supabase.auth.signUp({email:email.value.trim(),password:senha.value,options:{data:metadata,emailRedirectTo}});
       if(error){show(error.message.includes('already')?'Este e-mail já possui cadastro.':'Não foi possível criar a conta. Confira os dados.');return}
       if(!data.user){show('Não foi possível concluir o cadastro.');return}
-      if(!data.session){show('Cadastro criado. Confirme seu e-mail; depois você voltará para continuar o pedido.',true);return}
+      if(!data.session){show(recruiting?'Confirme seu e-mail para voltar e continuar sua candidatura.':'Cadastro criado. Confirme seu e-mail; depois você voltará para continuar o pedido.',true);return}
       location.href=next==='/'?'/minha-conta/':next;
     });
   </script>
