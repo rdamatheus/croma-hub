@@ -22,7 +22,7 @@ ok(await admin.from('customer_profiles').insert({id:existing.id,auth_user_id:exi
 ok(await admin.from('recruitment_openings').insert([{titulo:'Atendimento fictício'},{titulo:'Vaga fechada fictícia'}]));
 const role=ok(await admin.from('recruitment_job_roles').select('id').eq('title','Atendimento').single()).id;
 const qid='40000000-0000-0000-0000-000000000001';
-ok(await admin.from('recruitment_web_openings').insert([{opening:'Atendimento fictício',role_id:role,published:true,conditions:'Condições exclusivamente fictícias',questions:[{id:qid,text:'Como você atenderia este cliente?',required:true}]},{opening:'Vaga fechada fictícia',role_id:role}]));
+ok(await admin.from('recruitment_web_openings').insert([{opening:'Atendimento fictício',role_id:role,published:true,conditions:'Condições exclusivamente fictícias',questions:[{id:qid,text:'Como você atenderia este cliente?',required:true}]},{opening:'Vaga fechada fictícia',role_id:role,published:false,conditions:'',questions:[]}]));
 const legacy='20000000-0000-0000-0000-000000000001';
 ok(await admin.from('recruitment_candidates').insert({id:legacy,nome:'Ficha importada fictícia',vaga:'Atendimento fictício',etapa:'pre_selecionada'}));
 ok(await admin.from('recruitment_resumes').insert({candidate_id:legacy,pdf:'JVBERi0xLjQ='}));
