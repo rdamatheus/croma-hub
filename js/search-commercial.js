@@ -21,7 +21,7 @@ function price(item,action){
 }
 function detailHref(item){
   const ref=encodeURIComponent(item.slug||item.id);
-  return item.product_type==='servico'?\`/servicos/?servico=\${ref}\`:\`/produtos/?produto=\${ref}\`;
+  return item.product_type==='servico'?`/servicos/?servico=${ref}`:`/produtos/?produto=${ref}`;
 }
 function hrefFor(item,action){
   if(action==='quote')return `${quoteBase}${encodeURIComponent(`Olá! Vim pela busca do site da Croma e gostaria de solicitar orçamento para ${item.nome}.`)}`;
