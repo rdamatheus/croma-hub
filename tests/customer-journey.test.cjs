@@ -12,7 +12,7 @@ async function checkout(authenticated){
  const document={getElementById:el,addEventListener(k,f){events[k]=f},querySelector(s){const name=s.match(/name="(.*?)"/)?.[1];return radios[name]||node()},querySelectorAll(s){return s.startsWith('[name=')?[document.querySelector(s)]:[]}};
  const api={read:()=>cart,update(id,qty){cart[0].qty=Number(qty);events['croma:cart-updated']()},remove(){cart=[];events['croma:cart-updated']()},cartRef:()=> 'ref',syncNow:async()=>{calls.push('sync')},afterCheckout(){cart=[];events['croma:cart-updated']()}};
  const supabase={from(){return {select(){return this},eq(){return this},maybeSingle:async()=>({data:null})}},functions:{invoke:async()=>({data:{enabled:false}})},rpc:async(name,args)=>{calls.push([name,args]);return {data:[{order_id:'order',order_code:'CRO-TEST',total:20}]}}};
- const context=vm.createContext({document,window:{CromaCart:api,open:(...a)=>{const w={location:{},close(){}};opens.push(a);return w}},console,supabase,location:{href:'/carrinho/'},getSessionUser:async()=>authenticated?{id:'user'}:null,requireUser:async()=>{calls.push('login');return null},onlyDigits:s=>s.replace(/\D/g,''),sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},setTimeout(){},scrollTo(){},alert(){},URLSearchParams});
+ const context=vm.createContext({document,window:{CromaCart:api,open:(...a)=>{const w={location:{},close(){}};opens.push(a);return w}},console,supabase,location:{href:'/carrinho/'},getSessionUser:async()=>authenticated?{id:'user'}:null,getCustomerContext:async()=>authenticated?{user:{id:'user'},customer:{id:'customer',email:'cliente@example.test'},customerId:'customer',status:'linked'}:null,requireUser:async()=>{calls.push('login');return null},onlyDigits:s=>s.replace(/\D/g,''),sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},setTimeout(){},scrollTo(){},alert(){},URLSearchParams});
  await vm.runInContext(`(async()=>{${read('checkout.js')}\nglobalThis.payload=checkoutPayload;})()`,context);
  return {nodes,el,events,radios,calls,opens,api,context};
 }
@@ -33,7 +33,7 @@ test('Retirada mantém sincronização e registro pelo endpoint existente',async
 });
 test('Busca ignora resultados atrasados e oferece nova tentativa após erro',async()=>{
  const nodes=new Map(),pending=[];const el=s=>{if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)};
- const context=vm.createContext({document:{querySelector:el},location:{search:'?q=inicial',href:'https://example.test/busca/'},history:{replaceState(){}},console:{error(){}},URL,URLSearchParams,searchCommercialCatalog:q=>new Promise((resolve,reject)=>pending.push({q,resolve,reject}))});
+ const context=vm.createContext({document:{querySelector:el},location:{search:'?q=inicial',href:'https://example.test/busca/'},history:{replaceState(){}},console:{error(){}},URL,URLSearchParams,commercialName:item=>item?.nome||'',setupDirectCart(){},searchCommercialCatalog:q=>new Promise((resolve,reject)=>pending.push({q,resolve,reject}))});
  await vm.runInContext(`(async()=>{${read('search-commercial.js')}globalThis.runSearch=run})()`,context);
  const result=name=>({query:name,items:[{id:name,nome:name}],categories:[],families:[],media:new Map(),actions:new Map()});
  const latest=context.runSearch('nova');pending[1].resolve(result('nova'));await latest;pending[0].resolve(result('antiga'));await new Promise(r=>setImmediate(r));assert.match(el('#searchResults').innerHTML,/nova/);assert.doesNotMatch(el('#searchResults').innerHTML,/antiga/);
