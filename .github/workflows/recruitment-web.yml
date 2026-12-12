@@ -51,8 +51,9 @@ jobs:
     timeout-minutes: 20
     env:
       SUPABASE_TELEMETRY_DISABLED: '1'
-      RECRUITMENT_TEST_TOOLS: ${{ runner.temp }}/recruitment-test-tools
     steps:
+      - name: Set isolated tools directory
+        run: printf 'RECRUITMENT_TEST_TOOLS=%s/recruitment-test-tools\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Install isolated test tools
         run: |
