@@ -83,3 +83,10 @@ test('Detalhe do produto diferencia compra, configuração e orçamento com dado
  assert.match(source,/Solicitar orçamento pelo WhatsApp/);
  assert.match(source,/plainText/);
 });
+
+test('Busca envia serviços para /servicos/ e produtos para /produtos/',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/search-commercial.js'),'utf8');
+ assert.match(source,/product_type==='servico'/);
+ assert.match(source,/\/servicos\/\?servico=/);
+ assert.match(source,/\/produtos\/\?produto=/);
+});
