@@ -1,6 +1,6 @@
-import { loadPublicCatalogMeta, loadPublicCatalogPage, loadPublicCatalogItem, loadPrimaryMedia, rootCategories, categoryChildren, descendantIds, categoryPath } from './public-catalog-data.js?v=20261001-perf2';
+import { loadPublicCatalogMeta, loadPublicCatalogPage, loadPublicCatalogItem, loadPrimaryMedia, rootCategories, categoryChildren, descendantIds, categoryPath } from './public-catalog-data.js?v=20261212-lote2';
 
-import { loadCommercialActions } from './commercial-areas-data.js?v=20261001-perf';
+import { loadCommercialActions } from './commercial-areas-data.js?v=20261212-lote2';
 import { supabase } from './croma-supabase.js';
 import { setupDirectCart } from './direct-cart.js';
 import { commercialCopy, commercialName } from './product-commercial-copy.js';
@@ -16,6 +16,16 @@ const selectedProductRef=(params.get('produto')||'').trim();
 const mediaCache=new Map();
 
 function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function plainText(value){
+  const raw=String(value??'').trim();
+  if(!raw)return '';
+  try{
+    const doc=new DOMParser().parseFromString(raw,'text/html');
+    return (doc.body.textContent||'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').replace(/\s+([,.;:!?])/g,'$1').trim();
+  }catch(_){
+    return raw.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  }
+}
 function familyMedia(f){return f?.image_url||''}
 function categoryMedia(c,f){return c?.image_url||familyMedia(f)||''}
 function categoryCount(id){return Number(categoryCounts.get(id)?.subtree||0)}
@@ -55,6 +65,7 @@ async function renderProductDetail(product){
   const media=mediaCache.get(product.id),path=categoryPath(categories,families,product.catalog_category_id),backHref='/produtos/';
   const copy=commercialCopy(product);
   const displayName=copy.name;
+  const description=plainText(copy.description||product.short_description||product.descricao||'');
   const {data:galleryRows,error:galleryError}=await supabase.from('product_media')
     .select('id,url,alt_text,is_primary,ordem')
     .eq('product_id',product.id).eq('kind','image').eq('ativo',true)
@@ -71,24 +82,53 @@ async function renderProductDetail(product){
     const href=isFamily?`/produtos/?familia=${encodeURIComponent(item.slug)}`:`/produtos/?familia=${encodeURIComponent(family.slug)}&categoria=${encodeURIComponent(item.slug)}`;
     return `<span aria-hidden="true">›</span><a href="${esc(href)}">${esc(item.nome)}</a>`;
   }).join('');
-  const priced=Number(product.preco)>0;
-  const actions=await loadCommercialActions([product.id]).catch(()=>new Map());
-  const canBuy=actions.get(product.id)==='buy'&&priced&&product.is_sellable!==false&&!product.is_input;
-  const consultUrl=`https://wa.me/553230253588?text=${encodeURIComponent(`Olá! Gostaria de consultar disponibilidade e condições do produto ${displayName}.`)}`;
-  const purchase=canBuy?`<div style="margin-top:22px;padding:18px;border:1px solid #e7e4ef;border-radius:18px;background:#fff"><strong style="display:block;color:var(--pc-deep);margin-bottom:10px">Comprar este produto</strong><div style="display:flex;align-items:end;gap:10px;flex-wrap:wrap"><label style="display:grid;gap:6px;font-weight:800;color:var(--pc-deep)">Quantidade<input id="productQty" type="number" min="1" step="1" value="1" inputmode="numeric" style="width:94px;min-height:46px;border:1px solid #d9d6e5;border-radius:11px;padding:0 12px;font:inherit"></label><button class="public-cta" type="button" id="addProductToCart" style="border:0;cursor:pointer;min-height:46px">Adicionar ao carrinho</button><a class="public-close" href="/carrinho/" style="display:inline-flex;align-items:center;min-height:46px;text-decoration:none">Ir para o carrinho</a></div><p id="cartFeedback" class="tx-meta" role="status" aria-live="polite" style="margin:10px 0 0"></p></div>`:`<div style="margin-top:22px;padding:18px;border:1px solid #e7e4ef;border-radius:18px;background:#fff"><strong style="display:block;color:var(--pc-deep);margin-bottom:6px">Consulte disponibilidade</strong><p class="tx-meta" style="margin:0 0 12px">Este item não possui compra direta disponível no site neste momento.</p><a class="public-cta" href="${consultUrl}" target="_blank" rel="noopener noreferrer">Consultar pelo WhatsApp</a></div>`;
+
+  const actions=await loadCommercialActions([product.id]).catch(error=>{console.warn('product_detail_action_error',error);return new Map()});
+  const rawAction=actions.get(product.id)||'quote';
+  const directPrice=Number(product.preco||0);
+  const minimumPrice=Number(product.commercial_min_price||0);
+  const effectiveAction=rawAction==='buy'&&directPrice>0?'buy':rawAction==='configure'?'configure':'quote';
+  const categoryLabel=path.slice(1).map(x=>x.nome).join(' › ')||path.at(-1)?.nome||'Produto Croma';
+  const actionLabel=effectiveAction==='buy'?'Compra online':effectiveAction==='configure'?'Configuração antes da compra':'Orçamento personalizado';
+  const consultMessage=effectiveAction==='configure'
+    ?`Olá! Vim pelo site da Croma e gostaria de configurar o produto ${displayName} antes da compra.`
+    :`Olá! Vim pelo site da Croma e gostaria de solicitar orçamento para ${displayName}.`;
+  const consultUrl=`https://wa.me/553230253588?text=${encodeURIComponent(consultMessage)}`;
+  const priceHtml=effectiveAction==='buy'
+    ?`<p class="public-price" style="font-size:1.55rem!important;margin:16px 0!important">${esc(money(directPrice))}</p>`
+    :effectiveAction==='configure'&&minimumPrice>0
+      ?`<p class="public-price croma-product-from-price"><small>A partir de</small> ${esc(money(minimumPrice))}</p>`
+      :`<p class="croma-product-commercial-state">Orçamento personalizado</p>`;
+  const facts=[
+    categoryLabel?['Categoria',categoryLabel]:null,
+    product.sku?['Código',product.sku]:null,
+    ['Atendimento',actionLabel]
+  ].filter(Boolean);
+  const factsHtml=`<dl class="croma-product-facts">${facts.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+  const availability=effectiveAction==='buy'
+    ?'A disponibilidade será conferida antes de registrar o pedido.'
+    :effectiveAction==='configure'
+      ?'O preço final e a disponibilidade dependem das opções escolhidas e serão confirmados antes do pedido.'
+      :'Prazo, disponibilidade e valor final são confirmados no orçamento.';
+  const purchase=effectiveAction==='buy'
+    ?`<div class="croma-product-action-box"><strong>Comprar este produto</strong><div class="croma-product-buy-row"><label>Quantidade<input id="productQty" type="number" min="1" step="1" value="1" inputmode="numeric"></label><button class="public-cta" type="button" id="addProductToCart">Adicionar ao carrinho</button><a class="public-close" href="/carrinho/">Ir para o carrinho</a></div><p id="cartFeedback" class="tx-meta" role="status" aria-live="polite"></p></div>`
+    :effectiveAction==='configure'
+      ?`<div class="croma-product-action-box"><strong>Configure antes de comprar</strong><p class="tx-meta">Este item precisa de definição de opções antes de fechar o valor e o pedido.</p><a class="public-cta" href="${consultUrl}" target="_blank" rel="noopener noreferrer">Consultar configuração pelo WhatsApp</a></div>`
+      :`<div class="croma-product-action-box"><strong>Solicite um orçamento</strong><p class="tx-meta">Quantidade, acabamento, prazo e demais condições serão confirmados no atendimento.</p><a class="public-cta" href="${consultUrl}" target="_blank" rel="noopener noreferrer">Solicitar orçamento pelo WhatsApp</a></div>`;
+
   root.innerHTML=`
     <nav class="public-breadcrumb" aria-label="Caminho de navegação" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><a href="/">Início</a><span aria-hidden="true">›</span><a href="${backHref}">Produtos</a>${breadcrumbItems}<span aria-hidden="true">›</span><strong aria-current="page">${esc(displayName)}</strong></nav>
     <section class="public-editorial-hero" style="align-items:start">
       <div class="croma-product-gallery"><div class="croma-product-main-media">${firstImage?.url?`<button type="button" id="cromaProductZoom" class="croma-product-zoom" aria-label="Ampliar foto do produto"><img id="cromaProductMainImage" src="${esc(firstImage.url)}" alt="${esc(firstImage.alt_text||displayName)}" loading="eager" referrerpolicy="no-referrer"><span class="croma-zoom-hint">Ampliar imagem ↗</span></button>`:'<div class="public-card-media" style="border-radius:20px;min-height:320px"></div>'}</div>${galleryHtml}</div>
       <div>
-        <span class="public-eyebrow">${esc(path.slice(1).map(x=>x.nome).join(' › ')||'Produto Croma')}</span>
+        <span class="public-eyebrow">${esc(categoryLabel)}</span>
         <h1 style="color:var(--pc-deep);font-size:clamp(2rem,4vw,3.8rem);line-height:1.02;margin:10px 0 14px">${esc(displayName)}</h1>
-
-        ${priced?`<p class="public-price" style="font-size:1.55rem!important;margin:16px 0!important">${esc(money(product.preco))}</p>`:''}
+        ${priceHtml}
         ${copy.tagline?`<p class="croma-product-tagline">${esc(copy.tagline)}</p>`:''}
-        <p class="public-lead">${esc(copy.description||'Consulte disponibilidade e condições deste produto com a Croma.')}</p>
+        <p class="public-lead">${esc(description||'Consulte as condições deste produto com a Croma.')}</p>
+        ${factsHtml}
         ${copy.highlights.length?`<section class="croma-product-highlights" aria-label="Destaques do produto"><h2>Destaques</h2><ul>${copy.highlights.map(item=>`<li>${esc(item)}</li>`).join('')}</ul></section>`:''}
-        <div class="tx-meta"><p><strong>Disponibilidade:</strong> o saldo será conferido antes de registrar o pedido.</p><p><strong>Recebimento:</strong> retirada na Croma ou entrega com frete a confirmar. Aguarde a confirmação de disponibilidade e prazo antes de se deslocar.</p></div>
+        <div class="tx-meta"><p><strong>Disponibilidade:</strong> ${esc(availability)}</p><p><strong>Recebimento:</strong> retirada na Croma ou entrega com frete a confirmar. Aguarde a confirmação antes de se deslocar.</p></div>
         ${purchase}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="public-close" href="${backHref}" style="text-decoration:none">← Voltar aos produtos</a></div>
       </div>
@@ -109,7 +149,7 @@ async function renderProductDetail(product){
     const main=root.querySelector('#cromaProductMainImage');
     if(!selected?.url||!main)return;
     main.src=selected.url;
-    main.alt=selected.alt_text||product.nome;
+    main.alt=selected.alt_text||displayName;
     root.querySelectorAll('[data-gallery-index]').forEach(item=>{
       const active=item===button;
       item.setAttribute('aria-pressed',String(active));
@@ -126,7 +166,7 @@ async function renderProductDetail(product){
       addButton.disabled=true;feedback.textContent='Adicionando ao carrinho...';
       try{
         const cart=await cartApi();
-        cart.add({productId:product.id,variantId:null,name:product.nome,qty,unitPrice:Number(product.preco),options:{}});
+        cart.add({productId:product.id,variantId:null,name:product.nome,qty,unitPrice:directPrice,options:{}});
         document.dispatchEvent(new CustomEvent('croma:cart-updated'));
         feedback.textContent=`${qty} unidade${qty>1?'s':''} adicionada${qty>1?'s':''} ao carrinho.`;
         addButton.textContent='Adicionado';
