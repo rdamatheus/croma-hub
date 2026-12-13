@@ -84,7 +84,38 @@ try{
  await p.goto(origin+'/trabalhe-na-croma/');await p.getByRole('link',{name:'Quero me candidatar'}).click();await p.waitForURL('**/conta/?next=*');
  await p.locator('#createAccount').click();await p.waitForURL('**/cadastro/?next=*');await p.locator('#nome').fill('Nova pessoa fictícia');await p.locator('#telefone').fill('32999999999');await p.locator('#email').fill('candidate@example.com');await p.locator('#senha').fill(pw);await p.locator('#senha2').fill(pw);
  assert.equal(await p.locator('#cpf').isVisible(),false);await p.locator('#form button[type=submit]').click();
+ if (process.env.RECRUITMENT_CONFIRM_EMAIL === '1') {
+  // Mailpit captures only the disposable stack's mail. Do not print confirmation links.
+  await p.getByText('Confirme seu e-mail para voltar e continuar sua candidatura.',{exact:true}).waitFor();
+  const inbox='http://127.0.0.1:54324';
+  const until=Date.now()+20_000;
+  let messageId;
+  while(!messageId && Date.now()<until) {
+   const response=await fetch(inbox+'/api/v1/messages',{redirect:'error'});
+   assert(response.ok,'Local Mailpit inbox unavailable');
+   const {messages}=await response.json();
+   messageId=messages.find(m=>m.To?.some(r=>r.Address==='candidate@example.com'))?.ID;
+   if(!messageId)await new Promise(r=>setTimeout(r,500));
+  }
+  assert(messageId,'No confirmation email in the local inbox');
+  const message=await fetch(inbox+'/api/v1/message/'+encodeURIComponent(messageId),{redirect:'error'});
+  assert(message.ok,'Could not read local test email');
+  const mail=await message.json();
+  const links=[...(mail.HTML??'').matchAll(/href=["']([^"']+)["']/gi)].map(m=>m[1].replaceAll('&amp;','&'));
+  const target=links.map(link=>{try{return new URL(link)}catch{return null}}).find(u=>u?.origin===new URL(API_URL).origin&&u.pathname==='/auth/v1/verify');
+  assert(target,'No expected local signup link');
+  const destination=new URL(target.searchParams.get('redirect_to')??origin);
+  assert(destination.origin===origin&&destination.pathname==='/conta/'&&destination.searchParams.get('confirmado')==='1'&&destination.searchParams.get('next')?.startsWith('/minha-conta/curriculo/?vaga='),'Confirmation email does not return to the local vacancy');
+  await p.goto(target.href);
+  await p.waitForURL(u=>u.pathname==='/minha-conta/curriculo/'||u.pathname==='/conta/');
+  if (new URL(p.url()).pathname==='/conta/') {
+   await Promise.race([p.waitForURL('**/minha-conta/curriculo/?vaga=*'),p.getByText('E-mail confirmado. Entre para continuar.',{exact:true}).waitFor()]);
+   if(new URL(p.url()).pathname==='/conta/')await login('candidate@example.com');
+  }
+ }
  await p.waitForURL('**/minha-conta/curriculo/?vaga=*');await wait('#cv');assert.equal(await p.locator('#nome').inputValue(),'Nova pessoa fictícia');
+ if(process.env.RECRUITMENT_CONFIRM_EMAIL==='1') console.log('PASS: synthetic signup confirmation captured in local Mailpit and returned to the requested vacancy.');
+
  const cross=await p.evaluate(async({cid,uid})=>{const s=window.__cromaSupabase;return Promise.all([s.from('recruitment_web_applications').select('candidate_id').eq('candidate_id',cid),s.from('recruitment_web_cvs').select('user_id').eq('user_id',uid),s.from('recruitment_candidates').select('id'),s.from('recruitment_resumes').select('candidate_id'),s.from('recruitment_interviews').select('id')])},{cid,uid:existing.id});
  for(const result of cross)assert.deepEqual(ok(result),[]);
  await p.evaluate(async()=>window.__cromaSupabase.auth.signOut());
