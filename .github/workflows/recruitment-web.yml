@@ -70,7 +70,12 @@ jobs:
           cd "$RUNNER_TEMP/recruitment-stack"
           cli="$RECRUITMENT_TEST_TOOLS/node_modules/.bin/supabase"
           "$cli" init
-          sed -i 's/^enable_confirmations = true$/enable_confirmations = false/' supabase/config.toml
+          sed -i -E \
+            -e 's/^enable_confirmations = (true|false)$/enable_confirmations = true/' \
+            -e 's|^site_url = .*|site_url = "http://127.0.0.1:4173"|' \
+            -e 's|^additional_redirect_urls = .*|additional_redirect_urls = ["http://127.0.0.1:4173/**"]|' supabase/config.toml
+          grep -qx 'enable_confirmations = true' supabase/config.toml
+          grep -Fxq 'site_url = "http://127.0.0.1:4173"' supabase/config.toml
           "$cli" start
           "$cli" status -o env > "$RUNNER_TEMP/recruitment-local.env"
       - name: Run mobile flow with synthetic identities
@@ -80,7 +85,7 @@ jobs:
           set +a
           case "$DB_URL" in *'@127.0.0.1:'*|*'@localhost:'*) ;; *) echo 'Non-local database refused'; exit 1;; esac
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/recruitment-local-auth-fixture.sql
-          node tests/recruitment-local-auth.mjs
+          RECRUITMENT_CONFIRM_EMAIL=1 node tests/recruitment-local-auth.mjs
       - name: Stop disposable stack
         if: always()
         run: |
