@@ -4,7 +4,9 @@ import { createServer } from 'node:http';
 import { resolve, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
-const {chromium}=require(process.env.RECRUITMENT_TEST_TOOLS+'/node_modules/playwright');
+const {chromium,webkit,devices}=require(process.env.RECRUITMENT_TEST_TOOLS+'/node_modules/playwright');
+const browserName=process.env.RECRUITMENT_TEST_BROWSER??'chromium';
+assert(['chromium','webkit'].includes(browserName),'Unexpected test browser');
 const {createClient}=require(process.env.RECRUITMENT_TEST_TOOLS+'/node_modules/@supabase/supabase-js');
 const {API_URL,ANON_KEY,SERVICE_ROLE_KEY}=process.env;
 const origin='http://127.0.0.1:4173';
@@ -50,8 +52,9 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(4173,'127.0.0.1',r));
 let browser;
 try{
- browser=await chromium.launch({headless:true});
- const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ browser=await (browserName==='webkit'?webkit:chromium).launch({headless:true});
+ const context=await browser.newContext(browserName==='webkit'?devices['iPhone 13']:{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ console.log('Synthetic mobile test browser: '+browserName);
  // No calls to any external host, even if a checked-in page contains links or assets.
  const restrict=async route=>{const u=new URL(route.request().url());if(['127.0.0.1','localhost'].includes(u.hostname))await route.continue();else await route.abort();};
  await context.route('**/*',restrict);
