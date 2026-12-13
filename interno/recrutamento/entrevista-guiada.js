@@ -96,11 +96,14 @@ async function prepare(){
  body().append(node('p',c.vaga+' · '+(p.schedule?'Agendamento: '+p.schedule.replace('T',' '):'Agendamento a confirmar')));
  select(body(),'Modelo de entrevista',template.version,[[template.version,template.name]],()=>{});
  body().append(node('p','Padrão completo: previsto para evolução futura.','guided-muted'));
+ const siteCV=el('webApplication')?.firstElementChild;
+ const hasSiteCV=!!siteCV?.childElementCount;
+ if(hasSiteCV)details(body(),'Currículo e respostas enviados pelo site',siteCV.cloneNode(true));
  if(!el('baixar').hidden)body().append(button('Abrir currículo privado (PDF)',()=>el('baixar').click()));
- else body().append(node('p','Currículo não localizado na ficha. Confira antes da entrevista.'));
+ else if(!hasSiteCV)body().append(node('p','Currículo não localizado na ficha. Confira antes da entrevista.'));
  showOpeningInfo(body(),info);
  for(const item of draft.prep)check(body(),item.label,item.done,v=>item.done=v);
- input(body(),'Experiências profissionais declaradas (consulta manual ao PDF)',draft.experience,v=>draft.experience=v);
+ input(body(),'Experiências profissionais declaradas (consulta ao currículo da ficha)',draft.experience,v=>draft.experience=v);
  input(body(),'Histórico de contatos',draft.contacts,v=>draft.contacts=v);
  input(body(),'Perguntas personalizadas para a entrevista','',v=>draft.customPrep=v);
  const prev=ok(await db().select('created_at,observacao,guided_status').eq('candidate_id',c.id).order('created_at',{ascending:false}));
