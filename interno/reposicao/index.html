@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reposição • Croma</title>
+<link rel="stylesheet" href="/css/interno-base.css?v=20260822-1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5fa;color:#241d47;font:16px/1.45 system-ui}main{max-width:780px;margin:auto;padding:18px}header,section,dialog{background:white;border:1px solid #e3dfef;border-radius:18px;padding:16px;margin:14px 0}
+h1,h2,p{margin:5px 0}h1{font-size:26px}h2{font-size:21px}a,small{color:#604799}button,input,select,textarea{font:inherit;min-width:0;width:100%;border:1px solid #d2cde2;border-radius:10px;background:white;color:inherit;padding:11px;min-height:46px}
+button{font-weight:650;cursor:pointer}button:disabled{opacity:.6}.primary{background:#5232ae;color:white;border:none}progress{width:100%;accent-color:#583db6}label{display:block;margin:9px 0;font-weight:600}input,select,textarea{font-weight:400}
+.flex{display:flex;gap:8px;align-items:center}.flex>*{flex:1;min-width:0}.row{text-align:left;margin:4px 0;overflow-wrap:anywhere}.row span,.row small{display:block;font-size:14px}.row span{color:#675e78}.row[data-s="Repor"] span,.row[data-s="Em falta"] span{color:#a52a12}.row[data-s="Suficiente"] span{color:#087457}
+dialog{margin:auto;width:min(94%,490px);max-height:92dvh;color:inherit}dialog::backdrop{background:#20124380}[hidden]{display:none!important}#error,#problem{color:#a52a12}#msg{font-size:14px}textarea{resize:vertical}#items{margin-top:10px}
+</style></head><body>
+<main><a href="/interno/">← Painel Croma</a><p id="msg" role="status">Verificando acesso…</p>
+<div id="app" hidden>
+<header><small>GRAFFITE · 21 DE DEZEMBRO</small><h1>Conferência de estoque</h1>
+<p id="count"></p><progress id="bar" aria-label="Itens conferidos"></progress>
+<p id="summary"></p></header>
+<div class="flex"><button id="add" class="primary">+ Novo item</button><button id="reload">Atualizar</button></div>
+<section><input type="search" id="search" aria-label="Buscar produto" placeholder="Buscar produto ou medida">
+<label>Categoria<select id="filter"><option value="">Todas as categorias</option></select></label>
+<label>Situação<select id="state"><option value="">Todas as situações</option></select></label>
+<button id="quote" class="primary" hidden>Preparar cotação</button></section>
+<p id="found"></p><div id="items"></div></div></main>
+<dialog id="edit" aria-labelledby="title"><form id="form"><h2 id="title"></h2>
+<div id="extra"><label>Produto e variação<input id="name" maxlength="120" minlength="2"></label><label>Categoria<select id="cat"></select></label></div>
+<label>Situação<select id="status"></select></label>
+<div class="flex"><label>Quantidade<input type="number" inputmode="numeric" id="qty" min="0" max="999999"></label>
+<label>Unidade<select id="unit"><option>un</option><option>cx</option><option>pct</option><option>rolo</option><option>resma</option><option>folha</option><option>cartela</option></select></label></div>
+<label>Observação interna<textarea rows="2" maxlength="400" id="note" placeholder="Ex. caixa com 50 unidades"></textarea></label>
+<p id="error" role="alert"></p><div class="flex"><button type="button" id="cancel">Cancelar</button><button id="save" class="primary">Salvar</button></div>
+</form></dialog>
+<dialog id="out" aria-label="Cotação"><h2>Cotação para revisão</h2><p id="warning"></p>
+<label><input type="checkbox" id="new" style="width:auto;min-height:0"> Incluir produtos novos</label>
+<textarea id="text" aria-label="Mensagem ao fornecedor" rows="10" readonly></textarea><p id="problem"></p>
+<div class="flex"><button id="close">Fechar</button><button id="copy" class="primary">Copiar texto</button></div></dialog>
+<script type="module" src="./check.js"></script></body></html>
