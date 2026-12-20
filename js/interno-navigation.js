@@ -47,6 +47,7 @@ export const INTERNAL_GROUPS=[
     {key:'whatsapp-historico',label:'Histórico WhatsApp',href:'/interno/whatsapp-lab/clientes/',description:'Conversas e arquivos de clientes; importar e consultar.',icon:ICONS.whatsapp}
   ]},
   {id:'produtos',label:'Produtos, compras e produção',description:'Cadastro mestre, custos, fornecedores, materiais e ferramentas de produção.',tag:'Operação',items:[
+    {key:'reposicao',label:'Lista de compras e reposição',href:'/interno/reposicao/',description:'Conferência física de estoque e faltas • Graffite.',icon:ICONS.insumos},
     {key:'produtos',label:'Produtos',href:'/interno/produtos/',description:'Cadastro mestre único de produtos e serviços.',icon:ICONS.produtos,roles:MANAGEMENT_ROLES},
     {key:'insumos',label:'Insumos',href:'/interno/insumos/',description:'Produtos habilitados para uso em composições.',icon:ICONS.insumos,roles:MANAGEMENT_ROLES},
     {key:'fornecedores',label:'Fornecedores',href:'/interno/fornecedores/',description:'Cadastro e relacionamento com fornecedores.',icon:ICONS.fornecedores,roles:MANAGEMENT_ROLES},
