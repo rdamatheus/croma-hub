@@ -1,0 +1,24 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nossa Direção | Croma App</title>
+<link rel="stylesheet" href="/css/interno-base.css?v=20260822-1">
+<style>
+[hidden]{display:none!important}body{background:#f5f6fc;color:#1b2040;font:16px/1.55 system-ui;margin:0}main{max-width:840px;margin:auto;padding:24px 16px}section,dialog{background:white;border:1px solid #dedff1;border-radius:18px;padding:22px;margin:16px 0}dialog{margin:auto;width:min(440px,82vw);max-height:85vh;overflow:auto}dialog::backdrop{background:#17133780}article{border-top:1px solid #ddd;padding:14px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}h1,h2{line-height:1.2}a,summary{color:#3029a7;font-weight:650;cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:14px}button,textarea,select{font:inherit;padding:10px;border-radius:10px;border:1px solid #bbb;box-sizing:border-box}button{background:#3029a7;color:white;cursor:pointer;margin:5px 0}button:disabled{opacity:.6}textarea,select{width:100%;margin-bottom:10px}#close{color:#3029a7;background:white}#hero{background:#3029a7;color:white}#hero small{letter-spacing:2px}#error{color:#9e2032}
+</style></head><body hidden><main>
+<a href="/interno/">← Painel interno</a>
+<section id="hero"><small>CROMA APP • EQUIPE</small><h1>Nossa Direção</h1>
+<p>Em 2031, queremos unir gráfica, papelaria e serviços digitais.</p>
+<p>Quem atende consegue localizar o pedido anterior, confirmar mudanças e combinar a entrega com a produção.</p></section>
+<section><details><summary>Missão, visão e valores · histórico</summary><p>Manual de identidade visual v0.2 · versão anterior ao planejamento 2031</p><strong>Missão</strong><p>Oferecer soluções completas em papelaria, presentes, tecnologia, serviços gráficos e comunicação visual, unindo qualidade, inovação e praticidade.</p><strong>Visão</strong><p>Ser referência regional pela excelência, variedade e capacidade de transformar necessidades criativas e profissionais em soluções acessíveis.</p><strong>Valores</strong><p>Qualidade, diversidade, inovação, sustentabilidade, atendimento personalizado, criatividade, ética e compromisso.</p></details></section><section><h2>Como contribuir agora</h2><p>Observe um atendimento ou pedido. O que funcionou? Onde houve espera ou retrabalho? Registre uma dificuldade ou proponha uma mudança para testar.</p>
+<nav><a href="/interno/rotinas/">Centro operacional</a><a href="/interno/treinamento/">Treinamento</a><a href="/interno/integracao/">Integração</a><a id="private" hidden href="/interno/gestao/">Gestão privada</a></nav></section>
+<section><h2>Reuniões da equipe</h2><div id="meet">Carregando…</div></section>
+<section><h2 id="heading">Minhas propostas</h2><p>Você e o proprietário podem acompanhar o registro. A aprovação não cria uma tarefa automaticamente.</p>
+<button id="new">Registrar contribuição</button> <button id="refresh">Atualizar</button>
+<p role="status" id="notice"></p><div id="list"></div></section>
+</main>
+<dialog aria-labelledby="title"><form><h2 id="title">Registrar contribuição</h2>
+<label id="kind">Tipo<select id="category"><option>Sugestão</option><option>Problema</option><option>Diagnóstico</option></select></label>
+<label id="write">O que aconteceu e o que você sugere?<textarea id="message" rows="5" maxlength="1500" placeholder="Evite incluir dados pessoais ou financeiros."></textarea></label>
+<div id="review"><p id="original"></p><label>Situação<select id="status"><option>Em análise</option><option>Aprovada</option><option>Não agora</option></select></label>
+<label>Prioridade<select id="priority"><option>A definir</option><option>Alta</option><option>Média</option><option>Baixa</option></select></label>
+<label>Retorno para quem enviou<textarea id="reply" rows="4" maxlength="800"></textarea></label></div>
+<p id="error" role="alert"></p><button id="save">Salvar</button> <button type="button" id="close">Cancelar</button></form></dialog>
+<script type="module" src="/js/nossa-direcao.js"></script></body></html>

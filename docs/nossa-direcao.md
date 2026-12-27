@@ -1,0 +1,4 @@
+# Nossa Direção
+Operação e equipe reúne visão do encontro de dezembro, referência histórica do manual, agenda e decisões compartilhadas. Não publicar a redação do acróstico sem confirmar a fonte. Gestão guarda os registros management_* para proprietário e gerência.
+A contribuição nasce em análise. Apenas o autor e o proprietário podem ler. Somente o proprietário avalia e responde. Aprovação não gera tarefa. Manter execução no Centro operacional.
+Validar com perfis ativos. Equipe pode enviar e ler sua contribuição, sem aprovar ou consultar finanças. Proprietário também pode alterar prioridade e retornar decisão. Para reverter a interface, reverta o commit mantendo os dados e as restrições.
