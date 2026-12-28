@@ -64,7 +64,7 @@ export const INTERNAL_GROUPS=[
     {key:'simulador-bobina',label:'Simulador de Bobina',href:'/interno/simulador-bobina/',description:'Encaixe, metragem, área, custo e revenda de materiais em bobina.',icon:ICONS.simulador}
   ]},
   {id:'operacao',label:'Operação e equipe',description:'Rotinas, gestão, treinamento, marketing e execução diária da loja.',tag:'Equipe',items:[
-    {key:'direcao',label:'Nossa Direção',href:'/interno/nossa-direcao/',description:'Visão, reuniões e propostas de melhoria da equipe.',icon:ICONS.equipe},
+    {key:'direcao',label:'Nossa Direção',href:'/interno/nossa-direcao/',description:'Identidade estratégica, missão, visão, valores, reuniões e propostas da equipe.',icon:ICONS.equipe},
     {key:'gestao',roles:MANAGEMENT_ROLES,label:'Gestão',href:'/interno/gestao/',description:'Prioridades, acompanhamento gerencial e visão da operação.',icon:ICONS.gestao},
     {key:'rotinas',label:'Centro operacional',href:'/interno/rotinas/',description:'Tarefas, calendário, rotinas e acompanhamento do trabalho.',icon:ICONS.rotinas},
     {key:'operacao',label:'Rotina operacional',href:'/interno/operacao/',description:'Checklist de abertura, atendimento, cobertura e fechamento.',icon:ICONS.operacao},

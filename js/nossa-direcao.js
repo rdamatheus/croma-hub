@@ -1,11 +1,14 @@
 import {protectInternalPage} from './interno-auth.js';
 import {supabase} from './croma-supabase.js';
 const session=await protectInternalPage();
-if(!session)throw Error('Sessão necessária');
+if(session){
 const owner=session.profile.role==='owner', $=id=>document.getElementById(id);
 $('private').hidden=session.profile.role==='equipe';
 if(owner)$('heading').textContent='Propostas da equipe';
-const dialog=document.querySelector('dialog');
+const dialog=$('proposal');
+import('./nossa-direcao-identidade.js?v=20261227-2')
+  .then(({startDirection})=>startDirection(supabase,owner))
+  .catch(()=>{$('dirMessage').textContent='Falha ao abrir a identidade. Recarregue a página.'});
 let active=null;
 function add(parent,tag,value){
  const el=document.createElement(tag);
@@ -43,7 +46,7 @@ async function refresh(){
  }
 }
 $('refresh').onclick=refresh;
-document.querySelector('form').onsubmit=async e=>{
+dialog.querySelector('form').onsubmit=async e=>{
  e.preventDefault();
  if($('save').disabled)return;
  const message=$('message').value.trim(),reply=$('reply').value.trim(),status=$('status').value;
@@ -68,4 +71,5 @@ for(const row of data||[]){
  add(el,'summary',row.title+' · '+row.day.split('-').reverse().join('/'));
  add(el,'p',row.agenda);
  if(row.decisions)add(el,'p','Decisões: '+row.decisions);
+}
 }
