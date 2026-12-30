@@ -2,22 +2,23 @@
 <link rel="stylesheet" href="/css/interno-base.css?v=20260822-1">
 <style>
 [hidden]{display:none!important}body{background:#f5f6fc;color:#1b2040;font:16px/1.55 system-ui;margin:0}main{max-width:840px;margin:auto;padding:24px 16px}section,dialog{background:white;border:1px solid #dedff1;border-radius:18px;padding:22px;margin:16px 0}dialog{margin:auto;width:min(440px,82vw);max-height:85vh;overflow:auto}dialog::backdrop{background:#17133780}article{border-top:1px solid #ddd;padding:14px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}h1,h2{line-height:1.2}a,summary{color:#3029a7;font-weight:650;cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:14px}button,textarea,select{font:inherit;padding:10px;border-radius:10px;border:1px solid #bbb;box-sizing:border-box}button{background:#3029a7;color:white;cursor:pointer;margin:5px 0}button:disabled{opacity:.6}textarea,select{width:100%;margin-bottom:10px}#close{color:#3029a7;background:white}#hero{background:#3029a7;color:white}#hero small{letter-spacing:2px}#error{color:#9e2032}
+#identity h2{color:var(--croma-purple);font-size:1.1rem;margin:0 0 10px}
+#identity h2:not(:first-child){border-top:1px solid var(--croma-line);padding-top:24px;margin-top:24px}
+#identity .statement{font-size:clamp(1.25rem,3vw,1.65rem);line-height:1.3;font-weight:700;letter-spacing:-.02em;margin:0}
+#identity ul{list-style:none;padding:0;margin:0}
+#identity li{display:flex;align-items:center;gap:14px;padding:9px 0;overflow-wrap:anywhere}
+#identity li span{display:grid;place-items:center;flex:0 0 42px;height:42px;background:var(--croma-purple);color:white;border-radius:12px;font-weight:800;font-size:1.35rem}
+#identity li div{min-width:0}
+#identity li p{margin:4px 0 0}
 </style></head><body hidden><main>
 <a href="/interno/">← Painel interno</a>
 <section id="hero"><small>CROMA APP • EQUIPE</small><h1>Nossa Direção</h1>
 
 <p>Quem atende consegue localizar o pedido anterior, confirmar mudanças e combinar a entrega com a produção.</p></section>
-<section><h2>Missão, visão e valores</h2>
-<h3>Nossa missão</h3>
-<p><strong>Orientar escolhas a partir das necessidades de cada projeto, viabilizando a criação e a entrega de soluções de qualidade.</strong></p>
-<p>A Croma acolhe ideias e necessidades e conduz cada projeto, conectando criação e produção, com cuidado e qualidade.</p>
-<h3>Visão para 2031</h3><p>Em 2031, queremos unir gráfica, papelaria e serviços digitais.</p>
-<h3>Valores na prática · proposta para revisão</h3>
-<p><b>C · Clareza</b><br>Antes de fechar, confirme com o cliente o material, o preço e o prazo.</p>
-<p><b>R · Responsabilidade</b><br>Se uma entrega estiver em risco, avise cedo e combine uma alternativa.</p>
-<p><b>O · Organização</b><br>Guarde a arte aprovada junto ao pedido para que outra pessoa consiga retomá-lo.</p>
-<p><b>M · Melhoria contínua</b><br>Quando um erro se repetir, registre a causa e proponha uma mudança.</p>
-<p><b>A · Atenção ao cliente</b><br>Pergunte onde a peça será usada antes de indicar o material.</p>
+<section id="identity" aria-label="Missão, visão e valores">
+<p role="status" id="identity-status">Carregando missão, visão e valores…</p>
+<button type="button" id="identity-retry" hidden>Tentar novamente</button>
+<div id="identity-content"></div>
 </section><section><details><summary>Missão, visão e valores · histórico</summary><p>Manual de identidade visual v0.2 · versão anterior ao planejamento 2031</p><strong>Missão</strong><p>Oferecer soluções completas em papelaria, presentes, tecnologia, serviços gráficos e comunicação visual, unindo qualidade, inovação e praticidade.</p><strong>Visão</strong><p>Ser referência regional pela excelência, variedade e capacidade de transformar necessidades criativas e profissionais em soluções acessíveis.</p><strong>Valores</strong><p>Qualidade, diversidade, inovação, sustentabilidade, atendimento personalizado, criatividade, ética e compromisso.</p></details></section><section><h2>Como contribuir agora</h2><p>Observe um atendimento ou pedido. O que funcionou? Onde houve espera ou retrabalho? Registre uma dificuldade ou proponha uma mudança para testar.</p>
 <nav><a href="/interno/rotinas/">Centro operacional</a><a href="/interno/treinamento/">Treinamento</a><a href="/interno/integracao/">Integração</a><a id="private" hidden href="/interno/gestao/">Gestão privada</a></nav></section>
 <section><h2>Reuniões da equipe</h2><div id="meet">Carregando…</div></section>
@@ -32,4 +33,4 @@
 <label>Prioridade<select id="priority"><option>A definir</option><option>Alta</option><option>Média</option><option>Baixa</option></select></label>
 <label>Retorno para quem enviou<textarea id="reply" rows="4" maxlength="800"></textarea></label></div>
 <p id="error" role="alert"></p><button id="save">Salvar</button> <button type="button" id="close">Cancelar</button></form></dialog>
-<script type="module" src="/js/nossa-direcao.js"></script></body></html>
+<script type="module" src="/js/nossa-direcao.js?v=20261230-1"></script></body></html>

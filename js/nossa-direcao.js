@@ -11,6 +11,52 @@ function add(parent,tag,value){
  const el=document.createElement(tag);
  el.textContent=value;parent.append(el);return el;
 }
+const letters = [...'CROMA'];
+const keys = ['mission', 'vision', ...letters.map(l => 'value_' + l.toLowerCase())];
+async function loadIdentity() {
+  const status = $('identity-status'), retry = $('identity-retry');
+  status.hidden = false;
+  status.textContent = 'Carregando missão, visão e valores…';
+  retry.hidden = true;
+  try {
+    const {data, error} = await supabase.from('direction_current')
+      .select('item_key,live_rev,direction_revisions!inner(rev,stage,headline,complement)')
+      .in('item_key', keys);
+    if (error) throw error;
+    const items = new Map();
+    for (const {item_key, live_rev, direction_revisions: row} of data) {
+      if (row?.stage === 'vigente' && row.rev === live_rev && row.headline.trim()) {
+        items.set(item_key, row);
+      }
+    }
+    if (!keys.every(key => items.has(key))) throw Error('Identidade incompleta');
+    const fragment = document.createDocumentFragment();
+    for (const [key, title] of [['mission', 'Missão'], ['vision', 'Visão']]) {
+      const row = items.get(key);
+      add(fragment, 'h2', title);
+      add(fragment, 'p', row.headline).className = 'statement';
+      if (row.complement) add(fragment, 'p', row.complement);
+    }
+    add(fragment, 'h2', 'Nossos valores');
+    const list = add(fragment, 'ul', '');
+    for (const letter of letters) {
+      const row = items.get('value_' + letter.toLowerCase());
+      const li = add(list, 'li', '');
+      add(li, 'span', letter).setAttribute('aria-hidden', 'true');
+      const label = add(li, 'div', '');
+      add(label, 'strong', row.headline);
+      if (row.complement) add(label, 'p', row.complement);
+    }
+    $('identity-content').replaceChildren(fragment);
+    status.hidden = true;
+  } catch {
+    status.textContent = 'Não foi possível carregar a missão, a visão e os valores. Tente novamente.';
+    retry.hidden = false;
+  }
+}
+$('identity-retry').onclick = loadIdentity;
+loadIdentity();
+
 function edit(row){
  active=row;
  $('title').textContent=row?'Avaliar proposta':'Registrar contribuição';
