@@ -201,7 +201,7 @@ window.addEventListener('message',event => {
     setEntryMode('import');
     renderPayloadPreview();
     refreshSaveState();
-    setStatus(`${importedPayload.messages.length} mensagens recebidas do WhatsApp. Salve o atendimento e clique em “Processar com IA”.`);
+    setStatus(`${importedPayload.messages.length} mensagens recebidas do WhatsApp. Salve o atendimento para revisão manual. IA paga bloqueada.`);
     window.focus();
   }catch(error){
     setStatus(`Não foi possível receber a conversa do WhatsApp: ${error.message}`,true);
@@ -443,7 +443,7 @@ async function saveManualTest(){
     if(error) throw error;
     if(!id) throw new Error('O atendimento não foi confirmado pelo servidor.');
     resetForm();
-    setStatus('Teste salvo. A análise fica disponível no botão “Processar com IA”.');
+    setStatus('Teste salvo. IA paga bloqueada até definir o limite de consumo.');
     await loadAtendimentos();
     await showDetail(id);
   }catch(error){
@@ -480,7 +480,7 @@ async function loadAtendimentos(){
       <small>${new Date(item.created_at).toLocaleString('pt-BR')}</small>
       <h3>${escapeHtml(item.contact_name || item.contact_phone || 'Contato WhatsApp')}</h3>
       <div class="saved-meta"><span class="internal-pill">${item.message_count} ${item.message_count===1?'mensagem':'mensagens'}</span><span class="internal-pill">${escapeHtml(CATEGORIES[item.category] || 'A classificar')}</span><span class="internal-pill">${escapeHtml(PRIORITIES[item.priority] || 'Normal')}</span><span class="internal-pill ok">${escapeHtml(WORKFLOW_STATUSES[item.workflow_status] || 'Novo')}</span><span class="internal-pill">${escapeHtml(({novo:'Sem análise',em_analise:'IA processando',concluido:'Análise disponível',arquivado:'Teste arquivado'})[item.status] || item.status)}</span></div>
-      <div class="saved-actions"><button class="internal-btn" type="button" data-process="${item.id}" ${canEditAtendimento(staffSession,item)?'':'disabled'}>Processar com IA</button><button class="internal-btn secondary" type="button" data-view="${item.id}">Ver atendimento</button><button class="internal-btn secondary danger" type="button" data-delete="${item.id}" data-name="${escapeHtml(item.contact_name || 'este atendimento')}" ${canEditAtendimento(staffSession,item)?'':'disabled'}>Excluir teste</button></div>
+      <div class="saved-actions"><button class="internal-btn" type="button" data-process="${item.id}" disabled title="Limite de consumo ainda não aprovado">IA paga bloqueada</button><button class="internal-btn secondary" type="button" data-view="${item.id}">Ver atendimento</button><button class="internal-btn secondary danger" type="button" data-delete="${item.id}" data-name="${escapeHtml(item.contact_name || 'este atendimento')}" ${canEditAtendimento(staffSession,item)?'':'disabled'}>Excluir teste</button></div>
     </article>`).join('');
 }
 
@@ -753,7 +753,7 @@ elements.savedList.addEventListener('click',event => {
   const processButton = event.target.closest('[data-process]');
   const viewButton = event.target.closest('[data-view]');
   const deleteButton = event.target.closest('[data-delete]');
-  if(processButton) processAtendimento(processButton.dataset.process,processButton);
+  if(processButton) setStatus('IA paga bloqueada.',true);
   if(viewButton) showDetail(viewButton.dataset.view);
   if(deleteButton) deleteAtendimento(deleteButton.dataset.delete,deleteButton.dataset.name);
 });
