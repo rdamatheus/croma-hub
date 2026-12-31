@@ -1,3 +1,4 @@
+import {mountReview} from './whatsapp-review.js?v=20261231-1';
 import {supabase,STORAGE_BUCKET} from './croma-supabase.js';
 import {protectInternalPage} from './interno-auth.js';
 import {prepare,planZipBatches,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261205-1';
@@ -5,6 +6,7 @@ import {createGallery,uploadWithProgress} from './whatsapp-customer-import-galle
 const $=id=>document.getElementById(id), session=await protectInternalPage();
 const labels={imagem:'Fotos e imagens',video:'Vídeos',audio:'Áudios',pdf:'PDFs',documento:'Conversas e documentos',producao:'Arquivos de produção',outro:'Outros arquivos'};
 const gallery=createGallery(labels);
+const review=mountReview($);
 let readingFiles=false;
 let zipPlan=null;
 let contacts=[],selected=[],draft=null,busy=false,attempt=null,history={messages:[],files:[]},historyVersion=0;
@@ -276,6 +278,7 @@ async function save(){
  finally{busy=false;controls();}
 }
 async function loadHistory(){
+ review.reset();
  const c=chosen(),group=pendingView?.id||null;if(!c&&!group)return;const label=group?(pendingView.contact_name||'Contato sem nome')+' · Sem cadastro':name(c);const version=++historyVersion;history={messages:[],files:[]};gallery.reset();
  $('importForCustomer').textContent=group?'Vincular ou importar conversa':'Importar mais conversas';$('historyMeta').textContent='Carregando histórico de '+label+'…';$('contentStatus').textContent='';$('readStatus').textContent='';controls();$('messages').replaceChildren();$('attachments').replaceChildren();
  try{
@@ -283,12 +286,15 @@ async function loadHistory(){
   const messages=[],files=[];
   for(let i=0;i<batches.length;i+=50){
    const ids=batches.slice(i,i+50).map(x=>x.id);
-   messages.push(...await queryAll('lab_whatsapp_mensagens','id,message_date,message_time,author,body,sequence,file_names',q=>q.in('atendimento_id',ids).order('id')));
+   messages.push(...await queryAll('lab_whatsapp_mensagens','id,message_date,message_time,author,direction,body,sequence,file_names',q=>q.in('atendimento_id',ids).order('id')));
    files.push(...await queryAll('lab_whatsapp_anexos','id,file_name,size_bytes,storage_path,kind,mensagem_id,processing_status,processing_started_at,processing_error,created_by',q=>q.in('atendimento_id',ids).order('id')));
   }
   if(version!==historyVersion)return;
   messages.sort((a,b)=>[a.message_date,a.message_time].join(' ').localeCompare([b.message_date,b.message_time].join(' '))||a.sequence-b.sequence);
-  history={messages,files};gallery.reset(files);$('historyMeta').textContent=label+' · '+messages.length+' mensagens · '+files.length+' arquivos';const total=files.length;const done=files.filter(f=>f.processing_status==='concluido').length;const failed=files.filter(f=>f.processing_status==='erro').length;const running=files.filter(f=>f.processing_status==='processando').length;$('contentStatus').textContent=total?'Leitura dos anexos: '+done+' de '+total+' processados · '+(total-done-failed-running)+' pendentes · '+running+' em processamento · '+failed+' com erro.':'Nenhum anexo.';const unmatched=unmatchedAttachmentNames(messages,files);if(unmatched.length){$('contentStatus').textContent+=' · Atenção: '+unmatched.length+' anexos citados sem correspondência nominal no histórico: '+unmatched.slice(0,10).join(', ')+(unmatched.length>10?' e outros '+(unmatched.length-10):'')+'. Confira nomes alternativos, deduplicação ou importe os arquivos faltantes.';}renderHistory();
+  history={messages,files};
+  review.ready(group?'pending:'+group:'customer:'+c.id,messages,files,async ids=>
+   queryAll('lab_whatsapp_anexos','id,extracted_text,transcription',q=>q.in('id',ids).eq('processing_status','concluido').order('id')));
+  gallery.reset(files);$('historyMeta').textContent=label+' · '+messages.length+' mensagens · '+files.length+' arquivos';const total=files.length;const done=files.filter(f=>f.processing_status==='concluido').length;const failed=files.filter(f=>f.processing_status==='erro').length;const running=files.filter(f=>f.processing_status==='processando').length;$('contentStatus').textContent=total?'Leitura dos anexos: '+done+' de '+total+' processados · '+(total-done-failed-running)+' pendentes · '+running+' em processamento · '+failed+' com erro.':'Nenhum anexo.';const unmatched=unmatchedAttachmentNames(messages,files);if(unmatched.length){$('contentStatus').textContent+=' · Atenção: '+unmatched.length+' anexos citados sem correspondência nominal no histórico: '+unmatched.slice(0,10).join(', ')+(unmatched.length>10?' e outros '+(unmatched.length-10):'')+'. Confira nomes alternativos, deduplicação ou importe os arquivos faltantes.';}renderHistory();
  }catch(e){if(version===historyVersion)$('historyMeta').textContent='Não foi possível consultar o histórico: '+e.message;}finally{if(version===historyVersion)controls();}
 }
 function openCreateContact(){if(!canCreate||busy||attempt)return;$('createName').value=pendingView?.contact_name||$('pendingName').value||draft?.chat?.name||'';$('createPhone').value=pendingView?.contact_phone||$('pendingPhone').value||draft?.chat?.phone||'';$('createType').value='';$('createStatus').textContent='';$('createContactDialog').showModal();}
@@ -309,12 +315,13 @@ function eligibleFiles(){
   if(!canCreate && f.created_by!==session?.user?.id)return false;
   const ext=String(f.file_name).split('.').pop().toLowerCase(),size=Number(f.size_bytes);
   const plain=f.kind==='documento'&&['txt','csv','json'].includes(ext);
-  const supported=plain||(f.kind==='imagem'&&['png','jpg','jpeg','webp','gif'].includes(ext))||(f.kind==='pdf'&&ext==='pdf')||(f.kind==='documento'&&['docx','pptx','xlsx'].includes(ext))||(f.kind==='audio'&&['mp3','m4a','wav','ogg','opus','flac','webm','mp4'].includes(ext));
+  const supported=plain||(f.kind==='pdf'&&ext==='pdf'&&!f.processing_error?.includes('Texto incorporado insuficiente'));
   const expired=f.processing_status==='processando'&&(!f.processing_started_at||Date.now()-Date.parse(f.processing_started_at)>300000);
   return supported&&size>0&&size<=(plain?1048576:f.kind==='audio'?20*1048576:10*1048576)&&(['pendente','erro'].includes(f.processing_status)||expired);
  });
 }
-async function requestReading(f,confirmAi=false){
+async function requestReading(f){
+ const confirmAi=false;
  const {data,error}=await supabase.functions.invoke('whatsapp-lab-processar',{body:{action:'process_official_attachment',attachment_id:f.id,confirm_ai:confirmAi}});
  if(error||!['concluido','needs_ai'].includes(data?.status)){
   let message=data?.error||error?.message||'Resultado não confirmado.';
@@ -346,16 +353,8 @@ async function readAttachments(){
    try{const result=await requestReading(f);if(result==='concluido')ok++;else needsAI.push(f);}
    catch(e){errors.push(f.file_name+': '+e.message);}
   }
-  const confirmed=needsAI.length&&window.confirm(needsAI.length+' arquivo(s) precisam de leitura com IA. Autoriza o uso da API, com possível cobrança?');
-  if(confirmed){
-   for(let i=0;i<needsAI.length;i++){
-    const f=needsAI[i];$('readStatus').textContent='Leitura com IA: '+(i+1)+' de '+needsAI.length+' arquivos…';
-    try{if(await requestReading(f,true)==='concluido')ok++;else errors.push(f.file_name+': leitura não confirmada.');}
-    catch(e){errors.push(f.file_name+': '+e.message);}
-   }
-  }
   await loadHistory();
-  $('readStatus').textContent=ok+' de '+files.length+' leituras confirmadas.'+(!confirmed&&needsAI.length?' '+needsAI.length+' aguardam autorização para IA.':'')+(errors.length?' Falhas: '+errors.join(' | '):'')+' Confira os dados nos originais.';
+  $('readStatus').textContent=ok+' de '+files.length+' leituras confirmadas.'+(needsAI.length?' '+needsAI.length+' precisam de IA, que está bloqueada.':'')+(errors.length?' Falhas: '+errors.join(' | '):'')+' Confira os dados nos originais.';
  }finally{readingFiles=false;controls();}
 }
 function renderHistory(){
@@ -384,7 +383,7 @@ if(session){
  $('historyCard').addEventListener('cancel',e=>{if(readingFiles)e.preventDefault();});
  $('readAttachments').onclick=readAttachments;
  $('refreshReading').onclick=()=>loadHistory();
- $('historyCard').addEventListener('close',()=>{controls();if(document.activeElement===document.body&&!$('importDialog').open)$('newImport').focus();});
+ $('historyCard').addEventListener('close',()=>{historyVersion++;review.reset();controls();if(document.activeElement===document.body&&!$('importDialog').open)$('newImport').focus();});
  $('importForCustomer').onclick=async()=>{if(!readingFiles&&(chosen()||pendingView)){showImport(true);if(pendingView&&$('search').value)await runImportSearch();}};
  $('searchForm').addEventListener('submit',e=>{e.preventDefault();clearTimeout(importTimer);runImportSearch();});
  $('search').addEventListener('input',()=>{if(busy||attempt)return;searchVersion++;clearTimeout(importTimer);importSearching=true;setContacts([]);customerChanged();importTimer=setTimeout(runImportSearch,250);});
