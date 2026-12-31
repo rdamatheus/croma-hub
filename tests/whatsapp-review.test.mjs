@@ -55,3 +55,49 @@ test('a função autenticada bloqueia inclusive cliente antigo e sinal de autori
  assert.equal(calls,0);
  assert.doesNotMatch(source,/\bfetch\("https:\/\/api.openai/);
 });
+
+function timeline(lines,docs=[]){
+ const messages=lines.map(([direction,body,message_date='2026-01-01'],id)=>({id,direction,body,message_date}));
+ return createReview()('example',messages,docs);
+}
+const shop='enviada',client='recebida';
+test('desconto, pagamento, cortesia e cópia do histórico',()=>{
+ const r=timeline([[shop,'Panfletos R$ 200'],[shop,'À vista R$ 175'],[shop,'Pagamento confirmado!'],[client,'Ok obrigada']],
+  [{id:2,file_name:'_chat.txt',text:'Adesivos'}]);
+ assert.equal(r.ignored,1);
+ assert.equal(r.deals.length,1);
+ assert.equal(r.deals[0].prices.size,2);
+ assert.equal(r.groups.get('Possível proposta enviada').length,1);
+ assert.ok(r.deals[0].paid&&!r.groups.has('Conferir retorno'));
+ assert.ok(r.groups.has('Produção · verificar conclusão'));
+ assert.equal(r.groups.get('Serviços mencionados').length,1);
+});
+test('perda e nova demanda na mesma mensagem, aceite e recompra',()=>{
+ const r=timeline([[client,'Orçamento de livretos'],[shop,'Livretos R$ 3'],
+  [client,'Vamos realizar em outro lugar. Novo trabalho. Dessa vez gostaria de cotar um display.'],
+  [shop,'R$ 25'],[client,'Vamos querer fazer sim'],[shop,'Pagamento confirmado'],[shop,'Já está prontinho.'],
+  [client,'Quero fazer mais um display'],[client,'Mesma chave pix?'],[client,'<anexado: imagem.png>']]);
+ assert.equal(r.deals.length,3);
+ assert.ok(r.deals[0].lost&&r.deals[1].approved&&r.deals[1].ready);
+ assert.ok(r.deals[2].repeat&&!r.deals[2].paid);
+ assert.equal(r.groups.get('Financeiro · conferir pagamento').length,1);
+ assert.equal(r.groups.get('Conferir retorno').length,1);
+});
+test('revisão de escopo, repetição do valor e aviso automático',()=>{
+ const r=timeline([[shop,'Adesivo R$ 30'],[shop,'Orcamento_Envelopamento.pdf','2026-01-20'],
+  [client,'Resolvi fazer. Deixo a outra parte para o próximo mês.','2026-01-21'],
+  [shop,'Pode pagar no cartão ou Pix','2026-01-21'],[shop,'R$ 400','2026-01-21'],
+  [shop,'link atualizado R$400','2026-01-21'],[shop,'Combinado','2026-01-21'],
+  [client,'Sua IA está aprendendo com essa conversa comercial','2026-01-21']]);
+ assert.equal(r.deals.length,2);
+ assert.equal(r.deals[1].prices.size,2);
+ assert.ok(r.groups.has('Comercial · etapa futura'));
+ assert.equal(r.groups.get('Serviços mencionados').length,2);
+ assert.ok(!r.groups.has('Conferir retorno'));
+});
+test('aviso automático não apaga pergunta pendente, cartão e negativas',()=>{
+ const r=timeline([[shop,'Cartão de visita R$ 100'],[shop,'Pagamento não confirmado'],[client,'Não aprovado'],[client,'Aceita cartão?'],[client,'Sua empresa usa um serviço seguro da Meta']]);
+ assert.equal(r.groups.get('Serviços mencionados').length,1);
+ assert.ok(!r.deals[0].approved&&!r.deals[0].paid);
+ assert.match(r.groups.get('Conferir retorno')[0],/Aceita cartão/);
+});

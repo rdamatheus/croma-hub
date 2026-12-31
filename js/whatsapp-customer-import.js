@@ -1,4 +1,4 @@
-import {mountReview} from './whatsapp-review.js?v=20261231-1';
+import {mountReview} from './whatsapp-review.js?v=20261231-2';
 import {supabase,STORAGE_BUCKET} from './croma-supabase.js';
 import {protectInternalPage} from './interno-auth.js';
 import {prepare,planZipBatches,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261205-1';
