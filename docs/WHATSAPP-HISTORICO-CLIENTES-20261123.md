@@ -72,3 +72,13 @@ A triagem lê as páginas do histórico sob as permissões existentes e recupera
 Limite de chamadas pagas zero na função whatsapp-lab-processar. A única operação liberada após autenticação e controle de acesso é a leitura nativa de anexo. O servidor bloqueia confirmação paga e o transporte externo independentemente do cliente. Não remover a trava para reverter interface. A futura habilitação depende de aprovação explícita, limite com reserva atômica e medição de consumo, validação de permissões e consolidação de segmentos. Não há orçamento positivo configurado.
 
 Piloto preparado com dados fictícios em tests/whatsapp-review.test.mjs. Antes de utilizar resultados em decisões, comparar cada sinal com os originais, conferir remetentes, anexos sem leitura e omissões por categoria. A leitura de PDF sem texto fica pendente. Não houve reprocessamento em massa nem mudança dos registros antigos.
+
+## Etapa 2.1 — 31/12/2026
+
+Triagem local por negociação no histórico aberto. A direção explícita prevalece sobre os autores indicados na tela. Os sinais textuais ficam em memória e a sequência é reavaliada após edições. Exportações _chat.txt são ignoradas na triagem quando já há mensagens. O arquivo original permanece acessível. Documentos não confirmam pagamentos.
+
+Uma nova demanda, pedido adicional, intervalo superior a 45 dias ou orçamento em PDF após mais de sete dias do preço anterior podem separar negociações. São critérios experimentais. A ordem depende dos dados importados. Valores distintos podem representar alternativas ou descontos, e a repetição de valor na mesma negociação não conta como outra proposta. Um aviso automático não cria um retorno. Agradecimentos simples encerram o alerta de resposta, sem encerrar conferências financeiras ou de produção.
+
+Abrir cada negociação para verificar os trechos. Os alertas refletem o histórico disponível, sem consulta ao ERP, conciliação ou ações sobre clientes. Ausência de confirmação no texto não significa inadimplência ou atraso. Áudios sem transcrição, imagens não lidas e pedidos simultâneos podem limitar a classificação. A autorização para IA paga continua bloqueada no servidor.
+
+Validação com casos sintéticos em tests/whatsapp-review.test.mjs e repetição em amostra autorizada de três históricos sem exportar registros ao repositório. Reversão pela restauração da interface e do módulo anteriores, preservando o bloqueio de IA.
