@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Entrar na equipe | Croma App</title><link rel="stylesheet" href="/css/interno-base.css"><link rel="stylesheet" href="/css/convites.css"></head>
+<body><main class="invite"><a href="/">Croma App</a><h1>Entrar na equipe</h1><p role="status" id="msg">Carregando…</p><section hidden id="first"><form id="send"><label>E-mail de acesso<input required type="email" autocomplete="email" id="email"></label>
+<p>Use o e-mail da sua conta ou informe um novo. Vamos enviar um link de confirmação. Depois de confirmar, volte a este convite.</p><button>Confirmar por e-mail</button></form><button class="secondary" id="resume">Já confirmei meu e-mail</button></section>
+<section hidden id="last"><form id="finish"><strong id="account"></strong>
+<label>Nome completo<input required id="nome" minlength="3" maxlength="120" autocomplete="name"></label>
+<label>WhatsApp com DDD<input required type="tel" id="phone" autocomplete="tel"></label>
+<label><input type="checkbox" id="keep"> Já tenho uma senha e quero mantê-la</label>
+<div id="pw"><label>Definir senha (mínimo 10 caracteres)<input required type="password" minlength="10" autocomplete="new-password" id="pass"></label>
+<label>Confirmar senha<input required type="password" autocomplete="new-password" id="repeat"></label></div>
+<p>A Croma usará seu nome, e-mail e telefone para identificar sua conta, administrar o acesso interno e entrar em contato sobre o trabalho. O aceite ficará registrado. Mantenha suas credenciais pessoais e use o acesso apenas para atividades autorizadas.</p>
+<label><input type="checkbox" required> Li e aceito essas condições de uso e privacidade.</label><button>Concluir cadastro</button></form>
+<button class="secondary" id="change">Usar outro e-mail</button></section><a hidden id="go" href="/interno/">Acessar painel interno →</a></main>
+<script type="module" src="/js/convite.js"></script></body></html>

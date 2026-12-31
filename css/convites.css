@@ -1,0 +1,16 @@
+body{background:#f5f5fb;color:#242046;font:16px/1.5 system-ui;margin:0}
+.invite{width:min(640px,92%);margin:5vh auto;overflow-wrap:anywhere}
+.invite h1{font-size:clamp(26px,6vw,40px);letter-spacing:-.04em;margin:8px 0}
+.invite a{font-weight:700;color:#30297f}
+.invite :is(article,section,dialog){background:white;color:#242046;border:1px solid #dedeea;border-radius:18px;padding:22px;margin-block:16px}
+.invite dialog{width:min(510px,92%);box-sizing:border-box;margin:auto;max-height:90dvh}
+dialog::backdrop{background:#15133588}
+.invite label{display:block;margin:12px 0}
+.invite :is(input:not([type=checkbox]),select,button,.wa){box-sizing:border-box;border:1px solid #cccadd;border-radius:10px;font:inherit;padding:11px;width:100%;margin-top:5px}
+.invite button,.invite .wa{display:inline-block;width:auto;background:#30297f;color:white;cursor:pointer;text-decoration:none;margin-right:6px}
+.invite button.secondary{color:#30297f;background:#f2f2fb}
+.invite button:disabled{opacity:.55}
+.invite .wa{background:#116446}
+.invite [hidden]{display:none!important}
+.invite fieldset{border:1px solid #ddd;border-radius:10px}
+.invite [role=status]{font-weight:600;color:#413590}
