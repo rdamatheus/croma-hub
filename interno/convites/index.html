@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Colaboradores | Croma App</title><link rel="stylesheet" href="/css/interno-base.css"><link rel="stylesheet" href="/css/convites.css"></head>
+<body><main class="invite"><a href="/">Croma App</a><h1>Colaboradores</h1><p role="status" id="msg">Carregando…</p><a href="/interno/">Voltar ao painel</a>
+<div id="panel" hidden><button id="new">Convidar colaborador</button><button class="secondary" id="refresh">Atualizar</button>
+<section id="share" hidden><strong>Link individual de uso único</strong><input aria-label="Link do convite" id="url" readonly><button id="copy">Copiar link</button><a class="wa" id="wa" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a></section>
+<h2>Histórico de convites</h2><div id="list"></div></div>
+<dialog aria-labelledby="title"><form><h2 id="title">Convidar colaborador</h2>
+<label>Nome (opcional)<input name="label" maxlength="120" autofocus></label>
+<label>E-mail (opcional)<input type="email" name="email"></label>
+<p>Sem e-mail, a primeira pessoa que receber o link e verificar sua conta poderá entrar. Para Gerência, prefira vincular o e-mail.</p>
+<label>Cargo<input name="cargo" maxlength="100"></label>
+<label>Perfil<select name="perfil"><option value="equipe">Equipe</option><option value="manager">Gerência</option></select></label>
+<label>Departamento<select name="dept" id="dept"><option value="">Sem vínculo</option></select></label>
+<fieldset><legend>Manter permissões do perfil</legend>Desmarque para bloquear. Os demais acessos seguem o perfil.
+<label><input type="checkbox" checked value="restock_checks"> Reposição</label>
+<label><input type="checkbox" checked value="team_meetings"> Reuniões</label>
+<label><input type="checkbox" checked value="team_proposals"> Propostas da equipe</label>
+<label><input type="checkbox" checked value="knowledge_entries"> Base de conhecimento</label></fieldset>
+<label>Validade<select name="days"><option value="1">24 horas</option><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select></label>
+<p id="err" role="alert"></p><button>Gerar link</button><button type="button" class="secondary" id="close">Cancelar</button></form></dialog></main>
+<script type="module" src="/js/interno-convites.js"></script></body></html>
