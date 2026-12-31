@@ -101,3 +101,32 @@ test('aviso automático não apaga pergunta pendente, cartão e negativas',()=>{
  assert.ok(!r.deals[0].approved&&!r.deals[0].paid);
  assert.match(r.groups.get('Conferir retorno')[0],/Aceita cartão/);
 });
+
+test('interface apresenta evidências como texto e limpa a revisão na troca de contato',async t=>{
+ const {mountReview}=await import('../js/whatsapp-review.js');
+ class Element {
+  children=[];options=[];value='';textContent='';
+  append(...items){this.children.push(...items);}
+  replaceChildren(){this.children=[];}
+  add(item){this.options.push(item);}
+ }
+ const saved={document:globalThis.document,Option:globalThis.Option};
+ t.after(()=>{for(const [key,value] of Object.entries(saved)){
+  if(value===undefined)delete globalThis[key];else globalThis[key]=value;
+ }});
+ globalThis.document={createElement:()=>new Element()};
+ globalThis.Option=class{constructor(name,value){this.value=value;}};
+ const el={},get=id=>el[id]??=new Element();
+ const view=mountReview(get);
+ view.reset();
+ view.ready('example',[{id:1,author:'Loja',body:'Display R$ 22'},{id:2,author:'Cliente',body:'Vamos querer fazer sim <b>teste</b>'}],[],async()=>[]);
+ get('reviewAuthor').value='Loja';get('reviewCustomer').value='Cliente';
+ await get('reviewRun').onclick();
+ const result=JSON.stringify(get('reviewResults').children);
+ assert.match(result,/Negociações sugeridas \(1\)/);
+ assert.match(result,/Aceite a conferir/);assert.match(result,/verificar conclusão/);
+ assert.match(result,/Display R\$ 22/);assert.match(result,/<b>teste<\/b>/);
+ assert.doesNotMatch(result,/innerHTML/);
+ view.reset();assert.equal(get('reviewResults').children.length,0);
+ assert.equal(get('reviewRun').disabled,true);
+});
