@@ -1,5 +1,6 @@
-import {mountDashboard,directoryPages} from './whatsapp-dashboard.js?v=20261231-3';
-import {mountReview} from './whatsapp-review.js?v=20261231-3';
+import {createManagement} from './whatsapp-management.js?v=20270101-1';
+import {mountDashboard,directoryPages} from './whatsapp-dashboard.js?v=20270101-1';
+import {mountReview} from './whatsapp-review.js?v=20270101-1';
 import {supabase,STORAGE_BUCKET} from './croma-supabase.js';
 import {protectInternalPage} from './interno-auth.js';
 import {prepare,planZipBatches,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261205-1';
@@ -400,7 +401,7 @@ async function dashboardOpen({data,pending}){
  $('filter').value='';if(pending)customerChanged();await openHistory();
 }
 if(session){
- mountDashboard({contacts:dashboardContacts,read:dashboardRead,open:dashboardOpen});
+ mountDashboard({management:createManagement({supabase,session,queryAll}),contacts:dashboardContacts,read:dashboardRead,open:dashboardOpen});
  $('directoryQuery').addEventListener('input',queueDirectory);
  $('directorySort').addEventListener('change',()=>{clearTimeout(directoryTimer);directoryPage=0;loadDirectory();loadPending();});
  $('directoryPrev').onclick=()=>{if(directoryPage>0){directoryPage--;loadDirectory();}};

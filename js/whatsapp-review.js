@@ -49,7 +49,7 @@ function commercialTimeline(events,add){
   if(!deal.signals.has(label))deal.signals.set(label,[]);
   deal.signals.get(label).push(evidence);
  };
- for(const {signal:s,stamp,text,date} of events){
+ for(const {signal:s,stamp,text,date,id} of events){
   if(!s)continue;
   const evidence=stamp+' · '+text.slice(0,320);
   last=s.closed?null:{s,evidence};
@@ -66,7 +66,7 @@ function commercialTimeline(events,add){
   const split=!current||s.fresh||s.repeat||newDocument||gap>45||
     ((current.ready||current.lost)&&!s.loss&&(s.quote||s.price||s.approval));
   if(split&&(s.quote||s.price||s.approval||s.repeat||s.fresh||s.paid)){
-   current={date,first:date,signals:new Map(),prices:new Set(),product:s.service};
+   current={anchor:id,date,first:date,signals:new Map(),prices:new Set(),product:s.service};
    deals.push(current);
   }
   if(!current||(gap>45 && current.first!==date))continue;
@@ -154,7 +154,7 @@ export function createReview(){
    const stamp=[m.message_date,m.message_time,m.author].filter(Boolean).join(' ')||'Sem data';
    const text=String(m.body||'');
    const signal=visit('m:'+m.id,text,direction,stamp);
-   events.push({signal,stamp,text,date:m.message_date});
+   events.push({id:m.id,signal,stamp,text,date:m.message_date});
   }
   const deals=commercialTimeline(events,add);
   let ignored=0;

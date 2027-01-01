@@ -1,4 +1,5 @@
-import {createReview} from './whatsapp-review.js?v=20261231-3';
+import {negotiated} from './whatsapp-management.js?v=20270101-1';
+import {createReview} from './whatsapp-review.js?v=20270101-1';
 
 const labels={
  open:'Oportunidades abertas', waiting:'Orçamentos sem decisão', lost:'Vendas perdidas',
@@ -8,15 +9,7 @@ const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const formatDate=date=>/^\d{4}-\d{2}-\d{2}$/.test(date)?date.split('-').reverse().join('/'):date||'Sem data';
 
-export function totalCents(deal){
- if(deal.prices.size!==1||deal.priceTexts?.length!==1)return null;
- const text=deal.priceTexts[0];
- if((text.match(/r\$/g)||[]).length!==1||/\b(cada|unitario|unidade|parcela|desconto|entrada|frete|opcao|ou|por metro|a partir)\b|\/|%|\d\s*x\b/.test(text))return null;
- const value=text.match(/\btotal(?: geral| do pedido| do orcamento)?\s*[:=\-]?\s*r\$\s*((?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?)(?![\d.,]|\w)/);
- if(!value)return null;
- const cents=Math.round(Number(value[1].replaceAll('.','').replace(',','.'))*100);
- return Number.isSafeInteger(cents)&&cents>0?cents:null;
-}
+export const totalCents=negotiated;
 export function summarize(contact,messages){
  const authors=[...new Set(messages.map(m=>m.author).filter(Boolean))];
  const shop=authors.find(a=>fold(a)==='croma grafica e papelaria');
@@ -24,7 +17,7 @@ export function summarize(contact,messages){
  const report=createReview()(contact.id,messages,[],shop,buyer);
  const rows=[];
  const push=(deal,tags,amount,reason)=>{
-  rows.push({contact,product:deal.product||'Serviço a conferir',date:deal.date,tags,amount,reason,
+  rows.push({contact,anchor:deal.anchor,first:deal.first,future:!!reason?.startsWith("Etapa futura"),reference:reason?.startsWith("Etapa futura")?null:negotiated(deal),product:deal.product||'Serviço a conferir',date:deal.date,tags,amount,reason,
    evidence:[...deal.signals].map(([label,list])=>[label,list.at(-1)])});
  };
  for(const d of report.deals){
@@ -71,7 +64,7 @@ export async function directoryPages(fetchPage){
  return rows;
 }
 
-export function mountDashboard({contacts,read,open}){
+export function mountDashboard({contacts,read,open,management}){
  const $=id=>document.getElementById('wa-'+id);
  const el=(tag,text,cls)=>{
   const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n;
@@ -80,8 +73,9 @@ export function mountDashboard({contacts,read,open}){
  function draw(){
   const query=fold($('search').value);
   const selected=results.filter(x=>fold(x.contact.label).includes(query));
-  const rows=selected.flatMap(x=>x.rows).filter(r=>!$('since').value||r.date>=$('since').value)
+  let rows=selected.flatMap(x=>x.rows).filter(r=>!$('since').value||r.date>=$('since').value)
    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  if(management)rows=management.view(rows,filter);
   const counts=totals(rows);
   $('metrics').replaceChildren();
   for(const [key,label] of Object.entries(labels)){
@@ -91,6 +85,7 @@ export function mountDashboard({contacts,read,open}){
    btn.onclick=()=>{filter=filter===key?'':key;page=0;draw();};$('metrics').append(btn);
   }
   const visible=rows.filter(r=>!filter||r.tags.includes(filter));
+  page=Math.min(page,Math.max(0,Math.ceil(visible.length/15)-1));
   $('list').replaceChildren();
   $('result').textContent=(labels[filter]||'Todos os sinais')+' · '+visible.length+' registro(s) · '+rows.filter(r=>r.tags.includes('open')&&r.amount===null).length+' oportunidade(s) fora da soma.';
   for(const row of visible.slice(page*15,page*15+15)){
@@ -99,7 +94,7 @@ export function mountDashboard({contacts,read,open}){
    info.append(el('strong',row.contact.label+' · '+row.product),el('small',formatDate(row.date)+' · '+[row.reason,...row.tags.filter(t=>t!=='potential').map(t=>labels[t]),row.amount!==null?money(row.amount):''].filter(Boolean).join(' · ')));
    const details=el('details');details.append(el('summary','Ver evidências'));
    for(const [label,text] of row.evidence)details.append(el('p',label+' — '+text));
-   info.append(details);
+   info.append(details);management?.render(row,info,el,draw);
    const btn=el('button','Histórico','internal-btn secondary');btn.type='button';btn.onclick=()=>open(row.contact);
    item.append(info,btn);$('list').append(item);
   }
@@ -108,7 +103,8 @@ export function mountDashboard({contacts,read,open}){
  }
  $('prev').onclick=()=>{page--;draw();};$('next').onclick=()=>{page++;draw();};
  $('search').oninput=$('since').onchange=()=>{page=0;draw();};
- $('clear').onclick=()=>{filter='';page=0;$('search').value=$('since').value='';draw();};
+ if(management)$('priority').onchange=()=>{page=0;draw();};
+ $('clear').onclick=()=>{if(management)$('priority').value='all';filter='';page=0;$('search').value=$('since').value='';draw();};
  $('run').onclick=async()=>{
   if(running)return;
   running=true;$('run').disabled=true;$('body').hidden=true;results=[];filter='';page=0;
@@ -121,6 +117,7 @@ export function mountDashboard({contacts,read,open}){
     if(Number(c.data.message_count)>messages.length)throw Error('Histórico parcial');
     results.push(summarize(c,messages));
    }
+   if(management)$('notice').textContent=await management.load(results);
    const unknown=results.reduce((n,x)=>n+x.unknown,0);
    $('status').textContent=list.length+' históricos · '+results.reduce((n,x)=>n+x.count,0)+' mensagens · '+unknown+' sem direção · '+results.filter(x=>x.inferred).length+' históricos com autor inferido · '+new Date().toLocaleString('pt-BR');
    $('coverage').replaceChildren();

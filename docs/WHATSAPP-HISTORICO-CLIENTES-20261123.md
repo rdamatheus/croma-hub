@@ -90,3 +90,11 @@ Em /interno/whatsapp-lab/clientes/#inteligencia-comercial, selecione Atualizar p
 O painel reutiliza a triagem das mensagens, sem ler anexos. A direção informada prevalece. A identificação pelo nome Croma Gráfica e Papelaria é uma inferência e, com dois autores, identifica o outro como cliente. Filtros por nome e última atividade da negociação. Clique no indicador para ver casos, evidências e acesso ao histórico. Categorias podem se sobrepor. Pagamento e produção exigem conferência manual.
 
 Potencial em centavos considera apenas oportunidades abertas com cliente cadastrado, direção resolvida e total explícito único. Não projeta valores de etapas futuras. Alternativas, preços por unidade e valores ambíguos ficam fora da estimativa. Sem conciliação com ERP. Testes em tests/whatsapp-dashboard.test.mjs. Reversão por PR da interface e módulos da etapa 2.2 sem alterar o bloqueio no servidor.
+
+## Etapa 2.3 — 01/01/2027
+
+Cada decisão grava uma tarefa pontual da equipe por ID da mensagem inicial e categoria. Concluir, descartar, adiar, atribuir ou reabrir não altera registros comerciais. A chave única evita criação concorrente. Atualizações com versão antiga exigem recarregar. Se a divisão inferida mudar após importações retroativas, conferir a tarefa original. Filtro Todos inclui encerradas para auditoria. Ativas exclui histórico e decisões encerradas. Atraso e histórico são faixas de revisão (8 e 31 dias), não prazos prometidos ao cliente.
+
+A conciliação em leitura usa o cadastro comercial, pedidos, pagamentos de produção, propostas e mapeamentos do Bling já sincronizados, conforme o papel. Sem consulta remota ou baixa. Datas até sete dias das extremidades ou dentro da conversa e valor idêntico apontam possível duplicidade com pedido. Conferir manualmente. O potencial exclui esses casos, valores ambíguos, etapas futuras e filas inativas. A última revisão explícita pode substituir valor anterior.
+
+Aplicar a migração aditiva antes da interface. Testes em tests/whatsapp-management.test.mjs. Reversão por PR da interface, mantendo coluna e tarefas existentes. Não remover dados nem desativar o bloqueio de IA.
