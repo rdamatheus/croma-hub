@@ -82,3 +82,11 @@ Uma nova demanda, pedido adicional, intervalo superior a 45 dias ou orçamento e
 Abrir cada negociação para verificar os trechos. Os alertas refletem o histórico disponível, sem consulta ao ERP, conciliação ou ações sobre clientes. Ausência de confirmação no texto não significa inadimplência ou atraso. Áudios sem transcrição, imagens não lidas e pedidos simultâneos podem limitar a classificação. A autorização para IA paga continua bloqueada no servidor.
 
 Validação com casos sintéticos em tests/whatsapp-review.test.mjs e repetição em amostra autorizada de três históricos sem exportar registros ao repositório. Reversão pela restauração da interface e do módulo anteriores, preservando o bloqueio de IA.
+
+## Etapa 2.2 — Painel comercial, 31/12/2026
+
+Em /interno/whatsapp-lab/clientes/#inteligencia-comercial, selecione Atualizar painel. O navegador consulta os diretórios internos com paginação, incluindo contatos sem cadastro, e compara o número de mensagens com os lotes visíveis. Se detectar falha ou cobertura parcial, oculta o resultado. Não altera registros nem chama a IA. Recalcule após novas importações. Conversas do laboratório ficam de fora.
+
+O painel reutiliza a triagem das mensagens, sem ler anexos. A direção informada prevalece. A identificação pelo nome Croma Gráfica e Papelaria é uma inferência e, com dois autores, identifica o outro como cliente. Filtros por nome e última atividade da negociação. Clique no indicador para ver casos, evidências e acesso ao histórico. Categorias podem se sobrepor. Pagamento e produção exigem conferência manual.
+
+Potencial em centavos considera apenas oportunidades abertas com cliente cadastrado, direção resolvida e total explícito único. Não projeta valores de etapas futuras. Alternativas, preços por unidade e valores ambíguos ficam fora da estimativa. Sem conciliação com ERP. Testes em tests/whatsapp-dashboard.test.mjs. Reversão por PR da interface e módulos da etapa 2.2 sem alterar o bloqueio no servidor.

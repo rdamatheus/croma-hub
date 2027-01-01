@@ -1,4 +1,5 @@
-import {mountReview} from './whatsapp-review.js?v=20261231-2';
+import {mountDashboard,directoryPages} from './whatsapp-dashboard.js?v=20261231-3';
+import {mountReview} from './whatsapp-review.js?v=20261231-3';
 import {supabase,STORAGE_BUCKET} from './croma-supabase.js';
 import {protectInternalPage} from './interno-auth.js';
 import {prepare,planZipBatches,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261205-1';
@@ -365,7 +366,41 @@ function renderHistory(){
  }
  gallery.render(filter);
 }
+async function dashboardContacts(){
+ const linked=await directoryPages(offset=>directoryQuery('',true,'name',offset,PAGE));
+ const pending=await directoryPages(async offset=>{
+  const {data,error}=await supabase.rpc('whatsapp_pending_directory',{p_query:'',p_offset:offset,p_limit:PAGE});
+  if(error)throw error;
+  return data||[];
+ });
+ return [...linked.map(data=>({id:data.id,data,label:data.nome||'Sem nome'})),
+  ...pending.map(data=>({id:data.id,data,pending:true,label:(data.contact_name||'Contato')+' · Sem cadastro'}))];
+}
+async function dashboardRead(contact){
+ const batches=await queryAll('lab_whatsapp_atendimentos','id,message_count',q=>
+  batchQuery(q,contact.pending?null:contact.id,contact.pending?contact.id:null)
+   .in('source',['whatsapp_cliente','whatsapp_pendente']).order('id'));
+ const messages=[];
+ for(let i=0;i<batches.length;i+=50){
+  const ids=batches.slice(i,i+50).map(b=>b.id);
+  messages.push(...await queryAll('lab_whatsapp_mensagens','id,message_date,message_time,author,direction,body,sequence',
+   q=>q.in('atendimento_id',ids).order('id')));
+ }
+ if(!batches.length||messages.length!==batches.reduce((n,b)=>n+Number(b.message_count),0)||new Set(messages.map(m=>m.id)).size!==messages.length)throw Error('Histórico parcial');
+ return messages.sort((a,b)=>[a.message_date,a.message_time].join(' ').localeCompare([b.message_date,b.message_time].join(' '))||a.sequence-b.sequence);
+}
+async function dashboardOpen({data,pending}){
+ if(busy||attempt||readingFiles||!discardDraft())return;
+ cancelImportSearch();resetPending();
+ if(pending){
+  setContacts([]);pendingView=data;$('saveUnlinked').checked=true;
+  $('pendingName').value=data.contact_name||'';$('pendingPhone').value=data.contact_phone||'';
+  $('search').value=data.contact_phone||data.contact_name||'';
+ }else{setContacts([data]);$('customer').value=data.id;customerChanged();showImport(false);}
+ $('filter').value='';if(pending)customerChanged();await openHistory();
+}
 if(session){
+ mountDashboard({contacts:dashboardContacts,read:dashboardRead,open:dashboardOpen});
  $('directoryQuery').addEventListener('input',queueDirectory);
  $('directorySort').addEventListener('change',()=>{clearTimeout(directoryTimer);directoryPage=0;loadDirectory();loadPending();});
  $('directoryPrev').onclick=()=>{if(directoryPage>0){directoryPage--;loadDirectory();}};

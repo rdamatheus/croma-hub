@@ -77,6 +77,8 @@ function commercialTimeline(events,add){
   if(s.quote){mark(d,'Solicitação',evidence);add('Orçamento solicitado',evidence);}
   if(s.price){
    d.lastPriceDate=date;
+   d.priceTexts??=[];
+   if(!d.priceTexts.includes(s.t))d.priceTexts.push(s.t);
    const amount=s.t.match(/r\$\s*\d[\d.,]*/)?.[0]?.replace(/\s/g,'');
    const key=amount||s.t.split('<anexado:')[0].trim();
    if(!d.prices.has(key)){
