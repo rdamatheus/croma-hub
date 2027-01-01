@@ -6,6 +6,7 @@ import {protectInternalPage} from './interno-auth.js';
 import {prepare,planZipBatches,contentType,uploadProgress,unmatchedAttachmentNames} from './whatsapp-customer-import-core.js?v=20261205-1';
 import {createGallery,uploadWithProgress} from './whatsapp-customer-import-gallery.js?v=20261124-4';
 const $=id=>document.getElementById(id), session=await protectInternalPage();
+if(session?.profile?.role==='owner')import('./whatsapp-inbox.js?v=20270101-1').then(m=>m.mountInbox()).catch(()=>{const box=$('conexao-whatsapp');if(box){box.hidden=false;$('wa-inbox-state').textContent='Falha ao abrir a caixa. Recarregue a página.'}});
 const labels={imagem:'Fotos e imagens',video:'Vídeos',audio:'Áudios',pdf:'PDFs',documento:'Conversas e documentos',producao:'Arquivos de produção',outro:'Outros arquivos'};
 const gallery=createGallery(labels);
 const review=mountReview($);
